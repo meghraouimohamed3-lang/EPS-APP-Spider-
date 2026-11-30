@@ -9226,6 +9226,27 @@ EPS.CROSS_PROV_HTML="<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\"><head><meta ch
     if (changed) { X.classerTout(cr); EPS.store.save(); }
     return n;
   }
+  /* Les fenêtres confirm()/prompt()/alert() du navigateur sont bloquées dans la page claude.ai
+     (cadre protégé) : l'outil reçoit ses propres fenêtres dans la page, sans rien changer à son fonctionnement. */
+  var DLG = '<script>(function(){function box(msg,val,cb){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:center;justify-content:center;padding:16px";' +
+    'var c=document.createElement("div");c.className="card";c.style.cssText="max-width:420px;width:100%;margin:0;background:#fff;color:#1f2a37";var p=document.createElement("p");p.style.cssText="white-space:pre-line;font-size:16px;margin:0 0 12px";p.textContent=msg;c.appendChild(p);' +
+    'var inp=null;if(val!==undefined){inp=document.createElement("input");inp.value=val;inp.dir="ltr";inp.style.cssText="width:100%;margin-bottom:12px";c.appendChild(inp);}' +
+    'var r=document.createElement("div");r.className="row";var ok=document.createElement("button");ok.className="b";ok.textContent="OK";var no=document.createElement("button");no.className="b o";no.textContent="Annuler / إلغاء";' +
+    'r.appendChild(no);r.appendChild(ok);c.appendChild(r);o.appendChild(c);document.body.appendChild(o);if(inp){inp.focus();inp.select();}' +
+    'function end(v){o.remove();cb(v);}ok.onclick=function(){end(inp?inp.value:true);};no.onclick=function(){end(inp?null:false);};}' +
+    'window.askC=function(m){return new Promise(function(r){box(m,undefined,r);});};window.askP=function(m,v){return new Promise(function(r){box(m,v==null?"":String(v),r);});};' +
+    'window.alert=function(m){try{toast(String(m),4500);}catch(e){}};})();<\/script>';
+  function patch(html) {
+    var R = [
+      ["function clr(){if(S.st.length&&confirm(t('clrQ'))){S.st=[];save();render()}}", "function clr(){if(S.st.length)askC(t('clrQ')).then(function(ok){if(ok){S.st=[];save();render()}})}"],
+      ["function reset(){if(confirm(t('rs'))){", "function reset(){askC(t('rs')).then(function(ok){if(ok)reset2()})}function reset2(){{"],
+      ["if(!confirm(t('oth')+'\\n'+s.name+' — '+t('cat'+s.c+s.x)))return false;", "toast(t('catSel')+' : '+t('cat'+s.c+s.x)+' — '+s.name,4000);"],
+      ["const v=prompt(tmL(),f.raw||fmt(f.t));if(v==null)return;const ms=pt(v);if(ms==null)return alert(t('bad'));f.t=ms;f.raw=v.replace(/\\s+/g,'');save();publish();render()}",
+       "askP(tmL(),f.raw||fmt(f.t)).then(function(v){if(v==null)return;const ms=pt(v);if(ms==null)return alert(t('bad'));f.t=ms;f.raw=v.replace(/\\s+/g,'');save();publish();render()})}"]
+    ];
+    R.forEach(function (x) { if (html.indexOf(x[0]) !== -1) html = html.split(x[0]).join(x[1]); });
+    return html.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + DLG);
+  }
   function view(root) {
     if (!EPS.CROSS_PROV_HTML) return;
     pull(); var r = sync();
@@ -9235,7 +9256,7 @@ EPS.CROSS_PROV_HTML="<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\"><head><meta ch
       : t('Aucun championnat dans l’onglet Cross-country : l’outil fonctionne avec sa propre liste.')));
     var fr = h('iframe', { title: 'CROSS D’ÉTABLISSEMENT', allow: 'camera; clipboard-write; fullscreen', style: { width: '100%', height: 'calc(100vh - 190px)', minHeight: '560px', border: '0', borderRadius: '16px', background: '#e6ebf1', display: 'block' } });
     var st = S().settings, js = function (v) { return String(v || '').replace(/[\\"'<>]/g, ''); };
-    fr.srcdoc = EPS.CROSS_PROV_HTML.split('__ETAB_AR__').join(js(st.etablissementAr || st.etablissement)).split('__ETAB_FR__').join(js(st.etablissement || st.etablissementAr));
+    fr.srcdoc = patch(EPS.CROSS_PROV_HTML).split('__ETAB_AR__').join(js(st.etablissementAr || st.etablissement)).split('__ETAB_FR__').join(js(st.etablissement || st.etablissementAr));
     root.appendChild(fr);
     // pendant la course : les temps passent dans l'application au fur et à mesure
     var timer = setInterval(function () { if (!fr.isConnected) { clearInterval(timer); pull(); return; } pull(); }, 1500);
