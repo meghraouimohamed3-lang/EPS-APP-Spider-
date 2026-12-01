@@ -2819,10 +2819,29 @@ main, .content { max-width: 100vw; }
     return j;
   }
 
+  /* Fichiers Massar (contenu base64, ~1,7 Mo) : rangés à part et réécrits seulement quand ils changent.
+     Sinon chaque saisie (un clic d'appel…) réécrivait 2 Mo et ralentissait l'application. */
+  var FILES_KEY = KEY + '_fichiers', filesSig = '';
+  function eachFile(st, fn) {
+    Object.keys(st.masar || {}).forEach(function (cid) { var f = st.masar[cid]; if (f) fn('m|' + cid, f); });
+    Object.keys(st.masarNotes || {}).forEach(function (cid) { var G = st.masarNotes[cid] || {}; Object.keys(G).forEach(function (k) { if (G[k]) fn('n|' + cid + '|' + k, G[k]); }); });
+  }
+  function filesOf(st) { var m = {}; eachFile(st, function (id, f) { if (f.b64) m[id] = f.b64; }); return m; }
+  function sigOf(m) { return Object.keys(m).sort().map(function (k) { return k + ':' + m[k].length + ':' + m[k].slice(-24); }).join(','); }
+  function writeFiles() {
+    var m = filesOf(state), sg = sigOf(m);
+    if (sg === filesSig) return;
+    localStorage.setItem(FILES_KEY, JSON.stringify(m)); filesSig = sg;
+  }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { state = normalize(JSON.parse(raw)); return state; }
+      if (raw) {
+        state = normalize(JSON.parse(raw));
+        var fr = localStorage.getItem(FILES_KEY);
+        if (fr) { var m = JSON.parse(fr); eachFile(state, function (id, f) { if (!f.b64 && m[id]) f.b64 = m[id]; }); filesSig = sigOf(filesOf(state)); }
+        return state;
+      }
     } catch (e) { console.warn('Lecture impossible', e); }
     state = emptyStore();
     state.settings.fresh = true; // première ouverture de ce fichier : proposer de reprendre les données d'une version précédente
@@ -2833,7 +2852,7 @@ main, .content { max-width: 100vw; }
   var saveTimer = null;
   function save(immediate) {
     function doSave() {
-      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      try { writeFiles(); localStorage.setItem(KEY, JSON.stringify(state, function (k, v) { return k === 'b64' ? undefined : v; })); }
       catch (e) { EPS.ui && EPS.ui.toast(EPS.t('Stockage plein ou bloqué : exportez une sauvegarde.'), 4000); }
     }
     clearTimeout(saveTimer);
@@ -9073,7 +9092,7 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
   // Empreinte des données (sans les champs de sauvegarde) : une sauvegarde seulement si quelque chose a changé
   function sig() {
     var st = S().settings, a = st.lastBackup, b = st.backupSig, f = st.fresh; delete st.lastBackup; delete st.backupSig; delete st.fresh;
-    var str = JSON.stringify(S()); if (a) st.lastBackup = a; if (b) st.backupSig = b; if (f) st.fresh = f;
+    var str = JSON.stringify(S(), function (k, v) { return k === 'b64' ? (v ? v.length : 0) : v; }); if (a) st.lastBackup = a; if (b) st.backupSig = b; if (f) st.fresh = f;
     var x = 0; for (var i = 0; i < str.length; i += 7) x = (x * 31 + str.charCodeAt(i)) | 0;
     return str.length + ':' + x;
   }
