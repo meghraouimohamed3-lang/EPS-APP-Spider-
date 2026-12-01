@@ -9474,7 +9474,7 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
     return n;
   }
   /* Élèves « hors liste » qui sont en fait des élèves des classes (nom écrit dans un autre ordre,
-     ex. « محمد الفقيري » / « الفقيري محمد بن مصطفى ») : rattachés à leur fiche, une seule fois par championnat.
+     ex. « Prénom Nom » / « Nom Prénom bin Père ») : rattachés à leur fiche, une seule fois par championnat.
      Rattachement seulement s'il est sans ambiguïté (même classe, ou même date de naissance) ;
      le sexe et la date de naissance connus du championnat complètent la fiche s'ils y manquent. */
   var toks = function (s) { return norm(s).split(' ').filter(function (w) { return w && w !== 'بن' && w !== 'بنت' && w !== 'ben'; }); };
