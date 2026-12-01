@@ -1456,6 +1456,13 @@ main, .content { max-width: 100vw; }
 .cx-scan .btn.ghost{color:#fff;border-color:rgba(255,255,255,.5);align-self:center}
 .cx-cups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .cx-cup{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}
+.cx-laps{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0 10px;padding:8px;border-radius:12px;background:var(--surface-2)}
+.cx-laps .btn{font-size:1.1rem;padding:10px 16px}
+.cx-lapn{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:90px}
+.cx-lapn b{font-size:2.2rem;font-variant-numeric:tabular-nums}.cx-lapn b+span{font-size:1rem;color:var(--muted)}
+.cx-lapn small{color:var(--muted);font-weight:600}
+.cx-import{margin:6px 0 10px;padding:10px;border:1.5px dashed var(--brand);border-radius:12px}
+.cx-import .btn{display:inline-flex}
 
 </style>
 <style id="print-page-style"></style>
@@ -2741,7 +2748,22 @@ main, .content { max-width: 100vw; }
  "aucun numéro compris": "لم يُفهم أي رقم",
  "Micro refusé : autorisez-le dans le navigateur.": "تم رفض الميكروفون: اسمح به في المتصفح.",
  "Somme des rangs des {n} meilleurs de chaque classe ; la plus petite somme gagne.": "مجموع رتب أفضل {n} من كل قسم؛ أصغر مجموع هو الفائز.",
- "Rangs retenus": "الرتب المحتسبة"
+ "Rangs retenus": "الرتب المحتسبة",
+ "Départ : touchez « Départ ». Comptez les tours de la course avec « +1 tour ». À l’arrivée, touchez le nom du coureur, lisez son QR, dites ou saisissez son numéro : son temps est enregistré. Les 4 premiers de chaque catégorie sont qualifiés ; une catégorie de 4 coureurs ou moins est qualifiée entièrement.": "الانطلاق: اضغط «انطلاق». احسب دورات السباق بزر «+1 دورة». عند الوصول اضغط على اسم العداء، أو اقرأ QR صدريته، أو انطق رقمه أو اكتبه: يُسجَّل زمنه. الأربعة الأوائل في كل فئة مؤهلون؛ والفئة التي فيها 4 عدائين أو أقل مؤهلة كلها.",
+ "Arrivées": "الوصول",
+ "Dernier tour": "الدورة الأخيرة",
+ "tour": "دورة",
+ "Liste importée": "تم استيراد اللائحة",
+ "Élèves des classes inscrits : {n}": "تلاميذ الأقسام المسجلون: {n}",
+ "Élèves hors liste ajoutés : {n}": "تلاميذ من خارج اللوائح أضيفوا: {n}",
+ "Déjà inscrits (mis à jour) : {n}": "مسجلون من قبل (تم تحديثهم): {n}",
+ "Dates de naissance corrigées dans les fiches : {n}": "تواريخ ازدياد صُحّحت في البطاقات: {n}",
+ "Sans catégorie (sexe ou date de naissance manquant) : ": "بدون فئة (الجنس أو تاريخ الازدياد ناقص): ",
+ "Chaque élève est placé dans sa catégorie.": "وُضع كل تلميذ(ة) في فئته.",
+ "Fichier illisible": "ملف غير مقروء",
+ "Importer la liste des participants (PDF, Word, Excel)": "استيراد لائحة المشاركين (PDF، Word، Excel)",
+ "Colonnes reconnues : Nom et prénom, Date de naissance, Sexe, Classe (et code Massar si présent). Les élèves des classes sont reconnus même si le nom est écrit dans un autre ordre ; la date de naissance du fichier complète leur fiche.": "الأعمدة المقروءة: الاسم والنسب، تاريخ الازدياد، الجنس، القسم (ورمز مسار إن وُجد). يُتعرَّف على تلاميذ الأقسام حتى لو كُتب الاسم بترتيب آخر؛ وتاريخ الازدياد في الملف يُكمل بطاقتهم.",
+ "Aucune liste reconnue : le fichier doit avoir une ligne de titres (Nom et prénom, Date de naissance, Sexe, Classe).": "لم يُتعرَّف على أي لائحة: يجب أن يحتوي الملف على سطر العناوين (الاسم والنسب، تاريخ الازدياد، الجنس، القسم)."
 };
 })(window.EPS = window.EPS || {});
 
@@ -4084,7 +4106,7 @@ main, .content { max-width: 100vw; }
       return Promise.all([lib('xlsx'), readAsArrayBuffer(file)]).then(function (r) {
         var XLSX = r[0]; var wb = XLSX.read(new Uint8Array(r[1]), { type: 'array', cellDates: true });
         return wb.SheetNames.map(function (n) {
-          return { name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }) };
+          return { name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '', dateNF: 'dd/mm/yyyy' }) };
         });
       });
     }
@@ -4176,7 +4198,8 @@ main, .content { max-width: 100vw; }
     ['nom', ['النسب', 'nom']],
     ['num', ['ر.ت', 'ر ت', 'رت', 'الرقم الترتيبي', 'الرقم', 'رقم', 'n°', 'no', 'num', 'numero', 'ordre', '#', 'n']],
     ['sexe', ['النوع', 'الجنس', 'sexe', 'genre']],
-    ['naissance', ['تاريخ الازدياد', 'تاريخ الزدياد', 'تاريخ الميلاد', 'date de naissance', 'naissance', 'ne le']]
+    ['naissance', ['تاريخ الازدياد', 'تاريخ الزدياد', 'تاريخ الميلاد', 'date de naissance', 'naissance', 'ne le']],
+    ['classe', ['القسم', 'الفوج', 'classe', 'class']]
   ];
   var MASSAR_RE = /^[A-Za-z]\d{8,10}$/;
   function detectHeader(row) {
@@ -4203,6 +4226,8 @@ main, .content { max-width: 100vw; }
   function cleanDate(v) {
     if (!v) return '';
     if (v instanceof Date) return EPS.cal.iso(v);
+    var iso = String(v).match(/(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/); // 2012-05-03
+    if (iso) return iso[1] + '-' + EPS.cal.pad(+iso[2]) + '-' + EPS.cal.pad(+iso[3]);
     var m = String(v).match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
     if (m) { var y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + EPS.cal.pad(+m[2]) + '-' + EPS.cal.pad(+m[1]); }
     return String(v).trim();
@@ -4233,6 +4258,7 @@ main, .content { max-width: 100vw; }
         st.massar = map.massar !== undefined ? r[map.massar] : '';
         st.sexe = map.sexe !== undefined ? cleanSexe(r[map.sexe]) : '';
         st.naissance = map.naissance !== undefined ? cleanDate(r[map.naissance]) : '';
+        if (map.classe !== undefined) st.classe = String(r[map.classe] || '').replace(/\s+/g, '').toUpperCase();
         if (detectHeader(r)) continue; // en-tête répété (nouvelle page)
       } else {
         // Sans en-tête : repérer code Massar, numéro et nom dans la ligne
@@ -7946,11 +7972,11 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
           subtitle: t('Distance') + ' : ' + d + ' m = ' + laps(d, cr.piste) + ' ' + t('tours') + ' (' + t('piste de') + ' ' + cr.piste + ' m)' +
             ' — ' + list.length + ' ' + t('inscrits') + ', ' + nT + ' ' + t('classés') + ', ' + nQ + ' ' + t('qualifié(s)'),
           sheet: (sx === 'F' ? 'F ' : 'G ') + catName(c, sx), landscape: true,
-          headers: [t('Rang'), t('Dossard'), t('Nom et prénom'), t('Classe'), t('Date de naissance'), t('Code Massar'), t('Course'), t('Tours'), t('Temps'), t('Écart'), t('État / qualification')],
+          headers: [t('Rang'), t('Dossard'), t('Nom et prénom'), t('Classe'), t('Date de naissance'), t('Code Massar'), t('Course'), t('Temps'), t('Écart'), t('État / qualification')],
           rows: ranked.concat(rest).map(function (x) {
             var v = msOf(x.p), ec = v != null && best != null && x.p.rang && v > best ? '+' + fmtMs(v - best) : (x.p.rang === '1' ? '—' : '');
             return [x.p.rang || '', x.p.dossard || '', x.i.name, x.i.classe, x.i.naissance ? fmt(x.i.naissance) : '—', x.i.massar || x.p.massar || '',
-              heatName(x.p), (x.p.tours || 0) + '/' + need, fmtMs(v) || '—', ec, etat(x)];
+              heatName(x.p), fmtMs(v) || '—', ec, etat(x)];
           })
         });
       });
@@ -7967,7 +7993,6 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     var secs = crossSections(cr);
     secs.forEach(function (s, i) { s.pageBreak = i > 0; });
     var q = qualifSections(cr); if (q[0].rows) { q[0].pageBreak = true; secs = secs.concat(q); }
-    if (EPS.crossPlus) { var cp = EPS.crossPlus.coupeSections(cr); if (cp[0].rows) { cp[0].pageBreak = true; secs = secs.concat(cp); } }
     secs.unshift({ text: (cr.nom || t('Cross-country')) + '\n' + [fmt(cr.date), cr.heure, cr.lieu].filter(Boolean).join(' — ') });
     return EPS.reports.doc(t('Championnat de cross-country') + (cr.nom ? ' — ' + cr.nom : ''), secs);
   }
@@ -8049,6 +8074,22 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       var ext = { nom: '', sexe: 'G', naissance: '', classe: '' };
       root.appendChild(EPS.ui.card('② ' + t('Inscriptions') + ' (' + cr.parts.length + ')', [
         h('p.muted', t('Une seule liste pour tout le championnat : cochez les élèves de chaque classe (listes Massar). La catégorie est calculée d’après la date de naissance et le sexe.')),
+        (function () { // liste préparée par l'enseignant (PDF, Word, Excel) : chaque élève placé dans sa catégorie
+          var inp = h('input', { type: 'file', accept: '.pdf,.doc,.docx,.xls,.xlsx,.csv', style: { display: 'none' }, onchange: function (e) {
+            var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+            EPS.ui.toast(t('Lecture…'));
+            EPS.crossPlus.importFile(cr, f).then(function (R) {
+              refresh();
+              EPS.ui.modal('📥 ' + t('Liste importée'), [
+                h('ul', [h('li', t('Élèves des classes inscrits : {n}', { n: R.lies })), h('li', t('Élèves hors liste ajoutés : {n}', { n: R.ajoutes })),
+                  h('li', t('Déjà inscrits (mis à jour) : {n}', { n: R.deja })), h('li', t('Dates de naissance corrigées dans les fiches : {n}', { n: R.maj }))]),
+                R.sansCat.length ? h('p.warn', { dir: 'auto' }, '⚠️ ' + t('Sans catégorie (sexe ou date de naissance manquant) : ') + R.sansCat.join('، ')) : h('p', '✅ ' + t('Chaque élève est placé dans sa catégorie.'))
+              ]);
+            }).catch(function (err) { EPS.ui.toast((err && err.message) || t('Fichier illisible'), 6000); });
+          } });
+          return h('div.cx-import', [h('label.btn.primary', ['📥 ' + t('Importer la liste des participants (PDF, Word, Excel)'), inp]),
+            h('p.muted', t('Colonnes reconnues : Nom et prénom, Date de naissance, Sexe, Classe (et code Massar si présent). Les élèves des classes sont reconnus même si le nom est écrit dans un autre ordre ; la date de naissance du fichier complète leur fiche.'))]);
+        })(),
         h('div.row.wrap', [classSel,
           studs.length ? h('button.btn.primary', { onclick: function () { studs.forEach(addS); EPS.store.save(); refresh(); } }, '✔ ' + t('Inscrire toute la classe')) : null,
           nIn ? h('button.btn.ghost', { onclick: function () { var kept = 0; studs.forEach(function (s) { if (inSet[s.id] && !delS(s)) kept++; }); EPS.store.save(); refresh(); if (kept) EPS.ui.toast(t('{n} élève(s) avec un temps sont gardés.', { n: kept })); } }, '✕ ' + t('Désinscrire la classe')) : null]),
@@ -8121,41 +8162,25 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     // Une course « terminée » sans aucun temps ni état (essai) n'est pas considérée comme courue : elle reste proposée
     var isDone = function (r) { return R(r).fin && r.parts.some(function (p) { return msOf(p) != null || p.statut; }); };
     var save = function () { classerTout(cr); EPS.store.save(); refresh(); };
-    // Un passage sur la ligne = un tour ; au dernier tour, le chrono du coureur s'arrête tout seul
-    var need = function (race, p) { return Math.max(1, Math.ceil((Number(p ? distOf(p, race) : race.d) || 0) / (Number(cr.piste) || 200))); };
-    var lap = function (p, race, now) { // un tour de plus ; renvoie true si c'était le dernier
-      p.tours = (p.tours || 0) + 1;
-      var fin = p.tours >= need(race, p);
-      if (fin) { p.ms = now - R(race).start; p.temps = fmtMs(p.ms); p.ordre = cr.parts.reduce(function (m, x) { return Math.max(m, x.ordre || 0); }, 0) + 1; }
-      return fin;
-    };
+    // Tours comptés pour la course entière (compteur général) ; toucher, lire le QR ou dire le numéro d'un coureur = son arrivée
+    var need = function (race) { var d = Number(race.d) || race.parts.reduce(function (m, p) { return Math.max(m, Number(distOf(p, race)) || 0); }, 0); return Math.max(1, Math.ceil(d / (Number(cr.piste) || 200))); };
     var log = function (e) { cr.lapLog = (cr.lapLog || []).concat([e]).slice(-300); }; // conservé : « annuler » marche aussi après réouverture
     var checkEnd = function (race) { if (race.parts.every(function (x) { return x.ms != null || x.statut; })) R(race).fin = true; }; // tous arrivés ou sortis : course terminée
     var arrive = function (p, race) {
       if (p.ms != null || p.statut) return;
       if (tapMode !== 'tour') { p.statut = tapMode; log({ id: p.id, statut: tapMode }); tapMode = 'tour'; checkEnd(race); save(); return; }
-      log({ id: p.id, fin: lap(p, race, Date.now()) }); checkEnd(race); save();
+      p.ms = Date.now() - R(race).start; p.temps = fmtMs(p.ms); p.ordre = cr.parts.reduce(function (m, x) { return Math.max(m, x.ordre || 0); }, 0) + 1;
+      log({ id: p.id, fin: true }); checkEnd(race); save();
     };
-    // Le groupe entier passe la ligne : un tour pour tous les coureurs encore en course
-    var lapAll = function (race) {
-      // Le dernier tour se compte coureur par coureur (ordre d'arrivée) : le tour de groupe ne l'ajoute pas
-      var now = Date.now(), ids = race.parts.filter(function (p) { return p.ms == null && !p.statut && (p.tours || 0) < need(race, p) - 1; }).map(function (p) { return { id: p.id, fin: lap(p, race, now) }; });
-      if (!ids.length) return; log({ ids: ids }); checkEnd(race); save();
-    };
-    var undoOne = function (p, fin) { p.tours = Math.max(0, (p.tours || 1) - 1); if (fin || p.ms != null) { delete p.ms; p.temps = ''; p.ordre = 0; } };
+    var lapRace = function (race, d) { var st = R(race); st.lap = Math.max(0, Math.min(need(race), (st.lap || 0) + d)); EPS.store.save(); refresh(); };
+    var undoOne = function (p) { delete p.ms; p.temps = ''; p.ordre = 0; };
     var undoLast = function () {
       var e = (cr.lapLog || []).pop(); if (!e) return;
       var P = function (id) { return cr.parts.find(function (x) { return x.id === id; }); };
-      if (e.ids) e.ids.forEach(function (x) { var p = P(x.id); if (p) undoOne(p, x.fin); });
+      if (e.ids) e.ids.forEach(function (x) { var p = P(x.id); if (p && x.fin) undoOne(p); });
       else if (e.statut) { var q = P(e.id); if (q) q.statut = ''; }
-      else { var p = P(e.id); if (p) undoOne(p, e.fin); }
+      else { var p = P(e.id); if (p) undoOne(p); }
       races.forEach(function (r) { if (R(r).start && r.parts.some(function (x) { return x.ms == null && !x.statut; })) R(r).fin = false; });
-      save();
-    };
-    var lapMinus = function (p) {
-      if (!p.tours) return;
-      p.tours--; if (p.ms != null) { delete p.ms; p.temps = ''; p.ordre = 0; }
-      for (var k = (cr.lapLog || []).length - 1; k >= 0; k--) if (cr.lapLog[k].id === p.id) { cr.lapLog.splice(k, 1); break; }
       save();
     };
     var raceOf = function (p) { return races.find(function (r) { return r.parts.indexOf(p) !== -1; }); };
@@ -8170,7 +8195,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     var nDone = races.filter(isDone).length;
     var chrono = [h('div.row.wrap', [h('label.cat-pick', ['🏷️ ' + t('Course') + ' ', catSel]),
       nDone ? h('label.chk.small', [h('input', { type: 'checkbox', checked: showDone ? 'checked' : null, onchange: function (e) { showDone = e.target.checked; refresh(); } }), ' 🏁 ' + t('Afficher les courses terminées') + ' (' + nDone + ')']) : null])];
-    chrono.push(h('p.muted', t('Départ : touchez « Départ ». À chaque passage sur la ligne, touchez le nom du coureur (ou saisissez son dossard) : ses tours sont comptés et son chrono s’arrête tout seul au dernier tour. Les 4 premiers de chaque catégorie sont qualifiés ; une catégorie de 4 coureurs ou moins est qualifiée entièrement.')));
+    chrono.push(h('p.muted', t('Départ : touchez « Départ ». Comptez les tours de la course avec « +1 tour ». À l’arrivée, touchez le nom du coureur, lisez son QR, dites ou saisissez son numéro : son temps est enregistré. Les 4 premiers de chaque catégorie sont qualifiés ; une catégorie de 4 coureurs ou moins est qualifiée entièrement.')));
     var others = running.filter(function (r) { return !shown(r); });
     if (others.length) chrono.push(h('p.warn', ['⏱ ' + t('Autres courses en cours : '), others.map(function (r) { return h('button.btn.small.secondary', { onclick: function () { crossCat = r.key; refresh(); } }, raceName(r)); })]));
     var sel = races.find(function (r) { return r.key === crossCat; });
@@ -8182,7 +8207,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
         h('div.row.wrap', !sst.start ? [h('button.btn.primary.big-start', { onclick: function () { startRaces([sel]); } }, '▶ ' + t('Départ') + ' — ' + raceName(sel))]
           : [sst.fin ? h('span', '🏁 ' + t('Terminée') + ' (' + arrivedN + ')') : h('span.chrono-live', { 'data-start': sst.start }, fmtMs(Date.now() - sst.start)),
             !sst.fin ? h('button.btn.small.secondary', { onclick: function () { sst.fin = true; save(); } }, '🏁 ' + t('Terminer')) : null,
-            h('button.btn.small.ghost.danger', { title: t('Effacer le départ et les temps de cette course ?'), onclick: function () { EPS.ui.confirm(t('Effacer le départ et les temps de cette course ?'), function () { sst.start = null; sst.fin = false; sel.parts.forEach(function (p) { delete p.ms; p.temps = ''; p.ordre = 0; p.tours = 0; }); cr.lapLog = (cr.lapLog || []).filter(function (l) { return !sel.parts.some(function (p) { return p.id === l.id; }); }); save(); }, true); } }, '↺ ' + t('Recommencer'))])
+            h('button.btn.small.ghost.danger', { title: t('Effacer le départ et les temps de cette course ?'), onclick: function () { EPS.ui.confirm(t('Effacer le départ et les temps de cette course ?'), function () { sst.start = null; sst.fin = false; sel.parts.forEach(function (p) { delete p.ms; p.temps = ''; p.ordre = 0; p.tours = 0; }); sst.lap = 0; cr.lapLog = (cr.lapLog || []).filter(function (l) { return !sel.parts.some(function (p) { return p.id === l.id; }); }); save(); }, true); } }, '↺ ' + t('Recommencer'))])
       ]));
       // Avant le départ : les coureurs de la catégorie, juste sous le bouton
       if (!sst.start) {
@@ -8204,9 +8229,8 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       if (!rr || !R(rr).start || R(rr).fin) return { ok: false, msg: v + ' — ' + nm + ' : ' + t('sa course n’est pas en cours') };
       if (owner.ms != null || owner.statut) return { ok: false, msg: v + ' — ' + nm + ' : ' + t('déjà arrivé(e)') };
       if (crossCat !== rr.key) crossCat = rr.key;
-      arrive(owner, rr);
-      var k = owner.tours || 0, n = need(rr, owner);
-      return { ok: true, msg: v + ' — ' + nm + ' : ' + (owner.ms != null ? '🏁 ' + t('arrivé(e)') + ' ' + fmtMs(owner.ms) + (owner.rang ? ' · ' + t('Rang') + ' ' + owner.rang : '') : k + ' / ' + n + ' ' + t('tours')) };
+      var md = tapMode; tapMode = 'tour'; arrive(owner, rr); tapMode = md;
+      return { ok: true, msg: v + ' — ' + nm + ' : 🏁 ' + fmtMs(owner.ms) + (owner.rang ? ' · ' + t('Rang') + ' ' + owner.rang : '') };
     };
     if (step === 'course') EPS.crossPlus.setHandler(goBib);
     if (running.some(shown)) {
@@ -8218,7 +8242,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       };
       dos.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') goDos(); });
       var lastLog = (cr.lapLog || [])[(cr.lapLog || []).length - 1];
-      var lastLabel = !lastLog ? '' : lastLog.ids ? t('tour du groupe') + ' (' + lastLog.ids.length + ')' :
+      var lastLabel = !lastLog ? '' : lastLog.ids ? '' :
         (function () { var p = cr.parts.find(function (x) { return x.id === lastLog.id; }); return p ? partInfo(p).name + (lastLog.statut ? ' — ' + statutLabel(p.statut ? p : { statut: lastLog.statut }) : '') : ''; })();
       var modeBtn = function (k, ic, lb) { return h('button.btn.small.mode-' + k + (tapMode === k ? '.on' : '.ghost'), { 'aria-pressed': tapMode === k ? 'true' : 'false', onclick: function () { tapMode = k; refresh(); } }, ic + ' ' + lb); };
       chrono.push(h('div.chrono-box', [
@@ -8227,25 +8251,22 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
           h('button.btn.cx-big' + (EPS.crossPlus.voiceOn() ? '.danger' : '.secondary'), { onclick: function () { if (EPS.crossPlus.voiceOn()) EPS.crossPlus.stopVoice(); else EPS.crossPlus.startVoice(refresh); refresh(); } }, EPS.crossPlus.voiceOn() ? '⏹ ' + t('Arrêter la voix') : '🎤 ' + t('Dire les numéros'))]),
         h('div.row.wrap', [dos, h('button.btn.primary', { onclick: goDos }, '➕ ' + t('Passage')),
           lastLog ? h('button.btn.secondary', { onclick: undoLast }, '↩ ' + t('Annuler la dernière action') + (lastLabel ? ' (' + lastLabel + ')' : '')) : null]),
-        h('div.row.wrap.chrono-modes', [h('span.muted', t('Toucher un coureur pour :')), modeBtn('tour', '🏃', t('Compter un tour')), modeBtn('abandon', '🚶', t('Abandon')), modeBtn('absent', '❌', t('Absent'))]),
+        h('div.row.wrap.chrono-modes', [h('span.muted', t('Toucher un coureur pour :')), modeBtn('tour', '🏁', t('Arrivée')), modeBtn('abandon', '🚶', t('Abandon')), modeBtn('absent', '❌', t('Absent'))]),
         tapMode !== 'tour' ? h('p.warn', tapMode === 'abandon' ? t('Touchez le coureur qui abandonne.') : t('Touchez le coureur absent.')) : null,
         running.filter(shown).map(function (r) {
           var waiting = r.parts.filter(function (p) { return p.ms == null && !p.statut; });
           var outs = r.parts.filter(function (p) { return p.statut; });
           return h('div.chrono-race', [h('div.chrono-h', [h('b', raceName(r)), ' ', h('span.chrono-live', { 'data-start': R(r).start }, fmtMs(Date.now() - R(r).start)), ' · ' + waiting.length + ' ' + t('en course')]),
-            (function () {
-              var elig = waiting.filter(function (p) { return (p.tours || 0) < need(r, p) - 1; }).length;
-              if (!waiting.length) return null;
-              return elig ? h('button.btn.secondary.chrono-all', { onclick: function () { lapAll(r); } }, '➕1 ' + t('tour pour tout le groupe') + ' (' + elig + ')')
-                : h('p.muted', '🏁 ' + t('Dernier tour : touchez chaque coureur à son arrivée.'));
+            (function () { // compteur général des tours de la course
+              var st = R(r), n = need(r), k = st.lap || 0;
+              return h('div.cx-laps', [h('button.btn.secondary', { disabled: k ? null : 'disabled', onclick: function () { lapRace(r, -1); }, 'aria-label': t('Retirer un tour') }, '−1'),
+                h('div.cx-lapn', [h('b', String(k)), h('span', { dir: 'ltr' }, '/ ' + n), h('small', k >= n ? t('Arrivées') : k === n - 1 ? t('Dernier tour') : t('tours'))]),
+                h('button.btn.primary', { disabled: k >= n ? 'disabled' : null, onclick: function () { lapRace(r, 1); } }, '+1 ' + t('tour'))]);
             })(),
             outs.length ? h('p.muted', { dir: 'auto' }, outs.map(function (p) { return partInfo(p).name + ' : ' + statutLabel(p); }).join(' · ')) : null,
             h('div.chrono-btns', waiting.map(function (p) {
-              var i = partInfo(p), n = need(r, p), k = p.tours || 0;
-              return h('div.chrono-tile', [h('button.chrono-btn', { onclick: function () { arrive(p, r); } }, [p.dossard ? h('b', p.dossard + ' ') : null, h('span', { dir: 'auto' }, i.name),
-                h('span.lap', [h('i', { style: { width: Math.round(k / n * 100) + '%' } })]), h('small', k + ' / ' + n + ' ' + t('tours'))]),
-                h('div.chrono-adj', [k ? h('button.chrono-minus', { title: t('Retirer un tour (erreur de nom)'), 'aria-label': t('Retirer un tour') + ' — ' + i.name, onclick: function () { lapMinus(p); } }, '−1') : null,
-                  h('button.chrono-plus', { title: t('Ajouter un tour'), 'aria-label': t('Ajouter un tour') + ' — ' + i.name, onclick: function () { tapMode = 'tour'; arrive(p, r); } }, '+1')])]);
+              var i = partInfo(p);
+              return h('div.chrono-tile', [h('button.chrono-btn', { onclick: function () { arrive(p, r); } }, [p.dossard ? h('b', p.dossard + ' ') : null, h('span', { dir: 'auto' }, i.name), h('small', i.classe || '')])]);
             }))]);
         })
       ]));
@@ -8300,7 +8321,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       var box = h('details.fold.res', { open: shown(r) ? 'open' : null }, [h('summary', raceName(r) + ' · ' + distLabel(r) + ' · ' + rows.length + ' · ✅ ' + nq + ' ' + t('qualifié(s)'))]);
       listsCard.push(box);
       box.appendChild(h('div.table-wrap', h('table.data', [
-        h('thead', h('tr', [t('Rang'), t('Dossard'), t('Nom et prénom'), t('Classe'), t('Tours'), t('Temps'), t('État'), t('Qualification'), ''].map(function (x) { return h('th', x); }))),
+        h('thead', h('tr', [t('Rang'), t('Dossard'), t('Nom et prénom'), t('Classe'), t('Temps'), t('État'), t('Qualification'), ''].map(function (x) { return h('th', x); }))),
         h('tbody', rows.map(function (p) {
           var i = partInfo(p);
           var stSel = h('select', { 'aria-label': t('État'), onchange: function (ev) { p.statut = ev.target.value; save(); } },
@@ -8309,8 +8330,6 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
             h('td.c', h('b', p.rang || '')),
             h('td', [EPS.ui.bound(p, 'dossard', { attrs: { class: 'w-num' } })]),
             h('td.name', { dir: 'auto' }, i.name), h('td', i.classe),
-            h('td.c.tours-cell', R(r).start ? [h('button.icon-btn', { title: t('Retirer un tour'), onclick: function () { lapMinus(p); } }, '−'), h('b', ' ' + (p.tours || 0) + '/' + need(r, p) + ' '),
-              h('button.icon-btn', { title: t('Ajouter un tour'), disabled: p.ms != null || p.statut ? 'disabled' : null, onclick: function () { arrive(p, r); } }, '+')] : '—'),
             h('td', [EPS.ui.bound(p, 'temps', { attrs: { class: 'w-num', placeholder: 'mm:ss.cc' } }, function () { delete p.ms; save(); })]),
             h('td', [stSel]),
             h('td', p.qualifie ? '✅ ' + (p.office ? t('Qualifié(e) d’office') : t('Qualifié(e)')) : ''),
@@ -8328,17 +8347,6 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       check ? h('p.warn', '⚠️ ' + check.rows.length + ' ' + t('élève(s) sans sexe ou date de naissance, ou hors catégorie : complétez-les dans « Classes & élèves ».')) : null,
       EPS.ui.exportBar(function () { return crossDoc(cr); }, { label: t('Listes et résultats :') }),
       EPS.ui.exportBar(function () { return EPS.reports.doc(t('Qualifiés pour le') + ' ' + provName(), qualifSections(cr)); }, { label: t('Liste des qualifiés :') })
-    ]), 'cross'));
-    // Coupe des classes (reprise de la « coupe des équipes » de l'outil, entre les classes de l'établissement)
-    var CP = EPS.crossPlus.coupe(cr);
-    root.appendChild(EPS.bg.sport(EPS.ui.card('🏆 ' + t('Coupe des classes'), [
-      h('div.row.wrap', [h('label', [t('Élèves retenus par classe') + ' ', h('input.w-num', { type: 'number', min: 1, max: 10, value: CP.N, onchange: function (e) { cr.teamN = Math.max(1, Math.min(10, Number(e.target.value) || 4)); EPS.store.save(); refresh(); } })]),
-        h('span.muted', t('Somme des rangs des {n} meilleurs de chaque classe, par catégorie ; la plus petite somme gagne.', { n: CP.N }))]),
-      CP.groups.length ? h('div.cx-cups', CP.groups.map(function (g) {
-        return h('div.cx-cup', [h('div.qb-h', catName(g.c, g.sx) + ' — ' + (g.sx === 'F' ? t('Filles') : t('Garçons'))),
-          h('ol.qb-list', g.rows.map(function (r, i) { return h('li', [h('span.qb-r', (MEDAL[i] || (i + 1) + '.')), h('span.qb-n', r.cl), h('span.muted', ' ' + r.best.join('+') + ' = '), h('b', String(r.sum))]); }))]);
-      })) : h('p.empty', t('Pas encore de classe avec {n} élèves classés dans une même catégorie.', { n: CP.N })),
-      EPS.ui.exportBar(function () { return EPS.reports.doc(t('Coupe des classes') + ' — ' + (cr.nom || ''), EPS.crossPlus.coupeSections(cr)); }, { label: t('Coupe des classes :') })
     ]), 'cross'));
   }
 
@@ -9516,7 +9524,6 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
      nouvelle centaine), feuille à imprimer avec QR ;
    - arrivées : lecture du QR par la caméra (ou d'une photo) et saisie vocale
      du numéro, en plus du toucher sur le nom et de la saisie du dossard ;
-   - coupe des classes : somme des rangs des N meilleurs de chaque classe.
    Une seule liste (celle de l'application) : rien n'est saisi deux fois.
    ========================================================= */
 (function (EPS) {
@@ -9748,38 +9755,69 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
     return true;
   }
 
-  /* ---------- Coupe des classes ---------- */
-  // Pour chaque course (catégorie + sexe) : classes ayant au moins N classés, somme des rangs des N meilleurs (la plus petite gagne).
-  function coupe(cr) {
-    var X = EPS.assExtra, N = Math.max(1, Number(cr.teamN) || 4), out = [];
-    ['G', 'F'].forEach(function (sx) { cr.cats.forEach(function (c) {
-      var g = {};
-      cr.parts.forEach(function (p) {
-        var i = X.partInfo(p); if (!i.classe || i.sexe !== sx || (X.catOf(i.naissance, cr.cats) || {}).k !== c.k || !p.rang || p.statut) return;
-        (g[i.classe || '—'] = g[i.classe || '—'] || []).push(Number(p.rang));
-      });
-      var rows = Object.keys(g).map(function (cl) { var a = g[cl].sort(function (x, y) { return x - y; }); return { cl: cl, all: a, best: a.slice(0, N) }; })
-        .filter(function (x) { return x.best.length >= N; })
-        .map(function (x) { return { cl: x.cl, sum: x.best.reduce(function (s, v) { return s + v; }, 0), last: x.best[N - 1], best: x.best }; })
-        .sort(function (a, b) { return a.sum - b.sum || a.last - b.last; });
-      if (rows.length) out.push({ c: c, sx: sx, rows: rows });
-    }); });
-    return { N: N, groups: out };
+
+  /* ---------- Liste des participants depuis un fichier (PDF, Word, Excel) ----------
+     L'enseignant prépare sa liste (nom, date de naissance, sexe, classe) ; chaque ligne est
+     rattachée à l'élève de la classe (code Massar, ou nom dans n'importe quel ordre + classe /
+     date de naissance), sinon ajoutée comme élève hors liste. La date de naissance et le sexe du
+     fichier font foi et complètent la fiche ; la catégorie en découle automatiquement. */
+  var norm = function (s) { return AN(String(s || '').toLowerCase()).replace(/[^؀-ۿa-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var toks = function (s) { return norm(s).split(' ').filter(function (w) { return w && w !== 'بن' && w !== 'بنت' && w !== 'ben'; }); };
+  var inc = function (a, b) { return a.length > 1 && a.every(function (w) { return b.indexOf(w) !== -1; }); };
+  function dateOf(v) {
+    v = String(v || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    if (/^(19|20)\d{2}$/.test(v)) return v + '-01-01'; // année seule
+    return '';
   }
-  function coupeSections(cr) {
-    var X = EPS.assExtra, R = coupe(cr);
-    if (!R.groups.length) return [{ title: t('Coupe des classes'), text: t('Pas encore de classe avec {n} élèves classés dans une même catégorie.', { n: R.N }) }];
-    return R.groups.map(function (g, k) {
-      return { title: t('Coupe des classes') + ' — ' + X.catName(g.c, g.sx) + ' (' + (g.sx === 'F' ? t('Filles') : t('Garçons')) + ')',
-        subtitle: k ? '' : t('Somme des rangs des {n} meilleurs de chaque classe ; la plus petite somme gagne.', { n: R.N }), sheet: (g.sx === 'F' ? 'Coupe F ' : 'Coupe G ') + g.c.k,
-        headers: [t('Rang'), t('Classe'), t('Rangs retenus'), t('Total')],
-        rows: g.rows.map(function (r, i) { return [String(i + 1), r.cl, r.best.join(' + '), String(r.sum)]; }) };
+  function importRows(cr, list) {
+    var X = EPS.assExtra, st = EPS.store.state, R = { lies: 0, ajoutes: 0, maj: 0, deja: 0, sansCat: [] };
+    var pupils = []; st.classes.forEach(function (c) { c.students.forEach(function (s) { pupils.push({ s: s, c: c, t: toks(s.name) }); }); });
+    var byStu = {}; cr.parts.forEach(function (p) { if (p.studentId) byStu[p.studentId] = p; });
+    list.forEach(function (row) {
+      var name = String(row.name || '').trim(); if (!name) return;
+      var tk = toks(name), d = dateOf(row.naissance), sx = row.sexe || '', cl = String(row.classe || '').toUpperCase();
+      var C = row.massar ? pupils.filter(function (x) { return x.s.massar && x.s.massar.toUpperCase() === String(row.massar).toUpperCase(); }) : [];
+      if (C.length !== 1) {
+        var T = pupils.filter(function (x) { return inc(tk, x.t) || inc(x.t, tk); });
+        C = T.filter(function (x) { return cl && x.c.name.toUpperCase() === cl; });
+        if (C.length !== 1) C = T.filter(function (x) { return d && x.s.naissance === d; });
+        if (C.length !== 1) C = !cl && T.length === 1 ? T : [];
+      }
+      var p;
+      if (C.length === 1) {
+        var s = C[0].s;
+        if (d && s.naissance !== d) { s.naissance = d; R.maj++; }
+        if (sx && s.sexe !== sx) s.sexe = sx;
+        p = byStu[s.id];
+        if (p) R.deja++;
+        else { p = { id: EPS.store.uid('prt'), studentId: s.id, dossard: '', rang: '', temps: '' }; cr.parts.push(p); byStu[s.id] = p; R.lies++; }
+      } else {
+        p = cr.parts.find(function (q) { return !q.studentId && (function (u) { return inc(tk, u) && inc(u, tk); })(toks(q.nom)); });
+        if (p) { R.deja++; if (d) p.naissance = d; if (sx) p.sexe = sx; if (cl) p.classe = cl; }
+        else { p = { id: EPS.store.uid('prt'), studentId: null, nom: name, sexe: sx, naissance: d, classe: cl, massar: row.massar || '', dossard: '', rang: '', temps: '' }; cr.parts.push(p); R.ajoutes++; }
+      }
+      var i = X.partInfo(p); if (!i.sexe || !X.catOf(i.naissance, cr.cats)) R.sansCat.push(i.name);
+    });
+    X.classerTout(cr); EPS.store.save();
+    return R;
+  }
+  function importFile(cr, file) {
+    return EPS.io.fileToTables(file).then(function (tables) {
+      var all = [];
+      (tables || []).forEach(function (tb) {
+        var res = EPS.io.studentsFromRows(tb.rows || tb);
+        if (!res.headerFound) return;
+        res.students.forEach(function (s) { if (!s.classe && res.className) s.classe = res.className; all.push(s); });
+      });
+      if (!all.length) throw new Error(t('Aucune liste reconnue : le fichier doit avoir une ligne de titres (Nom et prénom, Date de naissance, Sexe, Classe).'));
+      return importRows(cr, all);
     });
   }
 
-  EPS.crossPlus = { numeroter: numeroter, doublons: doublons, groupsOf: groupsOf, bibsSection: bibsSection, qrUrl: qrUrl,
+  EPS.crossPlus = { importFile: importFile, importRows: importRows, numeroter: numeroter, doublons: doublons, groupsOf: groupsOf, bibsSection: bibsSection, qrUrl: qrUrl,
     openScan: openScan, closeScan: closeScan, feed: emit, setHandler: setHandler, startVoice: startVoice, stopVoice: stopVoice, voiceOn: voiceOn,
-    parseNums: parseNums, coupe: coupe, coupeSections: coupeSections, beep: beep };
+    parseNums: parseNums, beep: beep };
 })(window.EPS = window.EPS || {});
 
 </script>
