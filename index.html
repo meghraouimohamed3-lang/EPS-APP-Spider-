@@ -1463,6 +1463,10 @@ main, .content { max-width: 100vw; }
 .cx-lapn small{color:var(--muted);font-weight:600}
 .cx-import{margin:6px 0 10px;padding:10px;border:1.5px dashed var(--brand);border-radius:12px}
 .cx-import .btn{display:inline-flex}
+.cx-kb{position:fixed;top:0;left:0;right:0;z-index:9998;padding:10px 12px;background:var(--surface);border-bottom:3px solid var(--brand);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cx-kb-row{display:flex;gap:8px;align-items:center}
+.cx-kb-in{flex:1;font-size:1.4rem;padding:12px 14px;border-radius:12px;border:2px solid var(--brand);min-width:0}
+.cx-kb-msg{margin-top:8px;font-weight:700;font-size:1.05rem;white-space:pre-line;min-height:1.4em}
 
 </style>
 <style id="print-page-style"></style>
@@ -2763,7 +2767,11 @@ main, .content { max-width: 100vw; }
  "Fichier illisible": "ملف غير مقروء",
  "Importer la liste des participants (PDF, Word, Excel)": "استيراد لائحة المشاركين (PDF، Word، Excel)",
  "Colonnes reconnues : Nom et prénom, Date de naissance, Sexe, Classe (et code Massar si présent). Les élèves des classes sont reconnus même si le nom est écrit dans un autre ordre ; la date de naissance du fichier complète leur fiche.": "الأعمدة المقروءة: الاسم والنسب، تاريخ الازدياد، الجنس، القسم (ورمز مسار إن وُجد). يُتعرَّف على تلاميذ الأقسام حتى لو كُتب الاسم بترتيب آخر؛ وتاريخ الازدياد في الملف يُكمل بطاقتهم.",
- "Aucune liste reconnue : le fichier doit avoir une ligne de titres (Nom et prénom, Date de naissance, Sexe, Classe).": "لم يُتعرَّف على أي لائحة: يجب أن يحتوي الملف على سطر العناوين (الاسم والنسب، تاريخ الازدياد، الجنس، القسم)."
+ "Aucune liste reconnue : le fichier doit avoir une ligne de titres (Nom et prénom, Date de naissance, Sexe, Classe).": "لم يُتعرَّف على أي لائحة: يجب أن يحتوي الملف على سطر العناوين (الاسم والنسب، تاريخ الازدياد، الجنس، القسم).",
+ "Touchez la case, puis le 🎤 du clavier, et dites le numéro du dossard.": "اضغط على الخانة، ثم على 🎤 في لوحة المفاتيح، وقل رقم الصدرية.",
+ "Dites le numéro…": "قل الرقم…",
+ "Fermer le micro du clavier": "إغلاق ميكروفون لوحة المفاتيح",
+ "Micro du clavier": "ميكروفون لوحة المفاتيح"
 };
 })(window.EPS = window.EPS || {});
 
@@ -8024,7 +8032,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     var STEPS = [['org', '①', t('Organisation')], ['ins', '②', t('Inscriptions') + ' (' + cr.parts.length + ')'], ['dos', '③', t('Dossards') + (cr.parts.length ? ' (' + nDos + '/' + cr.parts.length + ')' : '')],
       ['course', '④', t('Course') + (enCours ? ' ⏱' : '')], ['res', '⑤', t('Résultats')]];
     root.appendChild(h('nav.cx-steps', STEPS.map(function (x) {
-      return h('button.cx-step' + (crossStep === x[0] ? '.on' : ''), { onclick: function () { if (x[0] !== 'course') { EPS.crossPlus.closeScan(); EPS.crossPlus.stopVoice(); } crossStep = x[0]; refresh(); } }, [h('b', x[1]), h('span', x[2])]);
+      return h('button.cx-step' + (crossStep === x[0] ? '.on' : ''), { onclick: function () { if (x[0] !== 'course') { EPS.crossPlus.closeScan(); EPS.crossPlus.stopVoice(); EPS.crossPlus.closeKb(); } crossStep = x[0]; refresh(); } }, [h('b', x[1]), h('span', x[2])]);
     })));
     var step = crossStep;
     if (step === 'org') root.appendChild(EPS.ui.card(t('Organisation'), [
@@ -8248,7 +8256,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
       chrono.push(h('div.chrono-box', [
         h('div.row.wrap.cx-input', [
           h('button.btn.primary.cx-big', { onclick: function () { EPS.crossPlus.openScan(); } }, '📷 ' + t('Lire les QR')),
-          h('button.btn.cx-big' + (EPS.crossPlus.voiceOn() ? '.danger' : '.secondary'), { onclick: function () { if (EPS.crossPlus.voiceOn()) EPS.crossPlus.stopVoice(); else EPS.crossPlus.startVoice(refresh); refresh(); } }, EPS.crossPlus.voiceOn() ? '⏹ ' + t('Arrêter la voix') : '🎤 ' + t('Dire les numéros'))]),
+          h('button.btn.cx-big' + (EPS.crossPlus.kbOn() ? '.danger' : '.secondary'), { onclick: function () { if (EPS.crossPlus.kbOn()) EPS.crossPlus.closeKb(); else EPS.crossPlus.openKb(); refresh(); } }, EPS.crossPlus.kbOn() ? '✕ ' + t('Fermer le micro du clavier') : '🎤 ' + t('Micro du clavier'))]),
         h('div.row.wrap', [dos, h('button.btn.primary', { onclick: goDos }, '➕ ' + t('Passage')),
           lastLog ? h('button.btn.secondary', { onclick: undoLast }, '↩ ' + t('Annuler la dernière action') + (lastLabel ? ' (' + lastLabel + ')' : '')) : null]),
         h('div.row.wrap.chrono-modes', [h('span.muted', t('Toucher un coureur pour :')), modeBtn('tour', '🏁', t('Arrivée')), modeBtn('abandon', '🚶', t('Abandon')), modeBtn('absent', '❌', t('Absent'))]),
@@ -9704,6 +9712,36 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
     });
   }
 
+
+  /* ---------- Micro du clavier ----------
+     Une case fixe en haut de l'écran (hors de la page, qui se redessine à chaque arrivée : le clavier
+     reste ouvert). L'enseignant touche la case puis le 🎤 de son clavier et dit le numéro ;
+     le texte dicté (chiffres ou mots : « مئة وخمسة »، « cent cinq ») devient l'arrivée du coureur. */
+  var KB = null;
+  function closeKb() { if (KB) { clearTimeout(KB.tm); KB.el.remove(); KB = null; } }
+  function openKb() {
+    if (KB) { KB.inp.focus(); return; }
+    var msg = h('div.cx-kb-msg', t('Touchez la case, puis le 🎤 du clavier, et dites le numéro du dossard.'));
+    var inp = h('input.cx-kb-in', { type: 'text', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: '🎤 ' + t('Dites le numéro…') });
+    var run = function () {
+      clearTimeout(KB && KB.tm);
+      var txt = inp.value.trim(); if (!txt) return;
+      var ns = parseNums(txt);
+      inp.value = '';
+      if (!ns.length) { beep(false); msg.textContent = '✕ « ' + txt + ' » — ' + t('aucun numéro compris'); return; }
+      msg.textContent = ns.map(function (n) { var r = onBib ? onBib(String(n)) : null; beep(!!(r && r.ok)); return (r && r.ok ? '✓ ' : '✕ ') + ((r && r.msg) || n); }).join('\n');
+      setTimeout(function () { if (KB && document.activeElement !== inp) inp.focus(); }, 60);
+    };
+    // la dictée arrive en un ou plusieurs morceaux : on attend une courte pause avant de lire
+    inp.addEventListener('input', function () { clearTimeout(KB.tm); KB.tm = setTimeout(run, 1100); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+    var el = h('div.cx-kb', { id: 'cx-kb' }, [h('div.cx-kb-row', [inp, h('button.btn.small.secondary', { onclick: closeKb, 'aria-label': t('Fermer') }, '✕')]), msg]);
+    document.body.appendChild(el);
+    KB = { el: el, inp: inp, tm: null };
+    inp.focus();
+  }
+  function kbOn() { return !!KB; }
+
   /* ---------- Saisie vocale du numéro ---------- */
   var AN = function (s) { return s.replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
   var NW = [['صفر', 0], ['واحد', 1], ['واحده', 1], ['وحده', 1], ['احد', 1], ['اثنان', 2], ['اثنين', 2], ['اثنتان', 2], ['اثنا', 2], ['اثني', 2], ['جوج', 2], ['زوج', 2], ['ثلاثه', 3], ['ثلاث', 3], ['تلاته', 3], ['تلاث', 3], ['اربعه', 4], ['اربع', 4], ['ربعه', 4], ['خمسه', 5], ['خمس', 5], ['سته', 6], ['ست', 6], ['سبعه', 7], ['سبع', 7], ['ثمانيه', 8], ['ثماني', 8], ['ثمان', 8], ['تمنيه', 8], ['ثمنيه', 8], ['تسعه', 9], ['تسع', 9], ['عشره', 10], ['عشر', 10], ['عشرا', 10],
@@ -9815,7 +9853,7 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
     });
   }
 
-  EPS.crossPlus = { importFile: importFile, importRows: importRows, numeroter: numeroter, doublons: doublons, groupsOf: groupsOf, bibsSection: bibsSection, qrUrl: qrUrl,
+  EPS.crossPlus = { openKb: openKb, closeKb: closeKb, kbOn: kbOn, importFile: importFile, importRows: importRows, numeroter: numeroter, doublons: doublons, groupsOf: groupsOf, bibsSection: bibsSection, qrUrl: qrUrl,
     openScan: openScan, closeScan: closeScan, feed: emit, setHandler: setHandler, startVoice: startVoice, stopVoice: stopVoice, voiceOn: voiceOn,
     parseNums: parseNums, beep: beep };
 })(window.EPS = window.EPS || {});
