@@ -279,14 +279,36 @@ table.data.dense td input { min-width: 64px; }
 .seance.op-recette { border-inline-start: 4px solid #1e8449; }
 .seance.op-depense { border-inline-start: 4px solid var(--danger); }
 .seance.op-retrait { border-inline-start: 4px solid #2471a3; }
-details.op > summary.op-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; list-style: none; color: inherit; }
-details.op > summary.op-sum::-webkit-details-marker { display: none; }
-details.op > summary.op-sum::before { content: '▸'; color: var(--muted); transition: transform .15s; }
-details.op[open] > summary.op-sum::before { transform: rotate(90deg); }
-details.op[open] > summary.op-sum { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.op-date { font-weight: 700; font-variant-numeric: tabular-nums; }
-.op-lib { flex-basis: 100%; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.op-lib:empty { display: none; }
+.op-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+details.op-month { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); overflow: hidden; margin: 0; font-size: inherit; }
+details.op-month > summary { display: flex; align-items: center; gap: 8px; padding: 11px 14px; cursor: pointer; list-style: none; color: var(--ink); font-weight: 700; }
+details.op-month > summary::-webkit-details-marker, details.op > summary::-webkit-details-marker { display: none; }
+details.op-month > summary::after { content: '⌄'; margin-inline-start: 4px; color: var(--muted); transition: transform .2s; }
+details.op-month[open] > summary::after { transform: rotate(180deg); }
+.op-m-t { font-size: 15px; }
+.op-m-n { background: var(--brand-soft); color: var(--brand); border-radius: 999px; font-size: 12px; padding: 1px 8px; }
+.op-m-tot { margin-inline-start: auto; display: flex; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.op-plus, .op-moins { direction: ltr; unicode-bidi: isolate; } .op-plus { color: #1e9e5a; } .op-moins { color: var(--danger); }
+.op-m-body { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
+details.op { margin: 0; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--muted); font-size: inherit; transition: box-shadow .2s; }
+details.op.op-recette { border-inline-start-color: #1e9e5a; } details.op.op-depense { border-inline-start-color: var(--danger); } details.op.op-retrait { border-inline-start-color: #2b88c8; }
+details.op[open] { box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+details.op > summary.op-sum { display: flex; align-items: center; gap: 10px; padding: 9px 10px; cursor: pointer; list-style: none; color: var(--ink); }
+.op-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 42px; padding: 3px 4px; border-radius: 9px; background: var(--surface-2); line-height: 1.05; }
+.op-day b { font-size: 18px; font-variant-numeric: tabular-nums; } .op-day small { font-size: 10.5px; color: var(--muted); }
+.op-ico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--muted); }
+.op-recette .op-ico { background: #1e9e5a; } .op-depense .op-ico { background: var(--danger); } .op-retrait .op-ico { background: #2b88c8; }
+.op-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.op-lib { font-weight: 600; font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.op-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-amt { flex: none; font-weight: 800; font-size: 13.5px; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; direction: ltr; }
+.op-recette .op-amt { color: #1e9e5a; } .op-depense .op-amt { color: var(--danger); } .op-retrait .op-amt { color: #2b88c8; }
+.op-chev { flex: none; color: var(--muted); transition: transform .2s; }
+details.op[open] .op-chev { transform: rotate(180deg); }
+.op-body { padding: 4px 12px 12px; border-top: 1px dashed var(--line); animation: opIn .2s ease; }
+.op-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.op-del { color: var(--danger); }
+@keyframes opIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .check .tag { margin-inline-start: auto; }
 
 .conv-out { font-size: 20px; color: var(--brand); padding: 6px 0; }
@@ -8422,6 +8444,69 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
   }
 
   var trFilter = 'tout', opOpen = null;
+
+  /* Liste des opérations : regroupées par mois, chaque opération repliable */
+  var MOIS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  var MOIS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'];
+  var moisOpen = {};
+  function moisNom(m) { return (EPS.i18n.lang() === 'ar' ? MOIS_AR : MOIS_FR)[m - 1]; }
+  function opsList(ops, T, RECETTES, DEPENSES, refresh) {
+    var ICON = { recette: '↓', depense: '↑', retrait: '⇄' };
+    var sign = function (o) { return o.type === 'recette' ? '+' : o.type === 'depense' ? '−' : ''; };
+    var groups = [], byKey = {};
+    ops.forEach(function (o) {
+      var k = (o.date || '').slice(0, 7) || '—';
+      if (!byKey[k]) { byKey[k] = { k: k, ops: [] }; groups.push(byKey[k]); }
+      byKey[k].ops.push(o);
+    });
+    var curK = EPS.cal.today().slice(0, 7);
+    return h('div.op-list', groups.map(function (g, gi) {
+      var rec = 0, dep = 0;
+      g.ops.forEach(function (o) { var m = Number(o.montant) || 0; if (o.type === 'recette') rec += m; else if (o.type === 'depense') dep += m; });
+      var isOpen = moisOpen[g.k] != null ? moisOpen[g.k] : (gi === 0 || g.k === curK || g.ops.some(function (o) { return o.id === opOpen; }));
+      var titre = g.k === '—' ? t('Sans date') : moisNom(Number(g.k.slice(5))) + ' ' + g.k.slice(0, 4);
+      var mo = h('details.op-month', { open: isOpen ? 'open' : null }, [
+        h('summary', [h('span.op-m-t', titre), h('span.op-m-n', String(g.ops.length)),
+          h('span.op-m-tot', [rec ? h('span.op-plus', '+' + money(rec)) : null, dep ? h('span.op-moins', '−' + money(dep)) : null])]),
+        h('div.op-m-body', g.ops.map(function (o) {
+          var cats = o.type === 'recette' ? RECETTES : DEPENSES;
+          var catSel = o.type === 'retrait' ? null : h('select', { onchange: function (e) { o.cat = e.target.value; EPS.store.save(); maj(); } }, cats.map(function (c) { return h('option', { value: c, selected: o.cat === c ? 'selected' : null }, t(c)); }));
+          var cpt = o.type === 'retrait' ? null : h('select', { onchange: function (e) { o.compte = e.target.value; EPS.store.save(); refresh(); } }, [['caisse', t('Caisse')], ['banque', t('Banque')]].map(function (x) { return h('option', { value: x[0], selected: o.compte === x[0] ? 'selected' : null }, x[1]); }));
+          var dJ = h('b'), dM = h('small'), lib = h('span.op-lib'), sub = h('span.op-sub'), amt = h('span.op-amt');
+          var maj = function () {
+            var d = o.date || '';
+            dJ.textContent = d ? d.slice(8, 10) : '—';
+            dM.textContent = d ? (EPS.i18n.lang() === 'ar' ? moisNom(Number(d.slice(5, 7))) : moisNom(Number(d.slice(5, 7))).slice(0, 3) + '.') : '';
+            lib.textContent = o.libelle || (o.type === 'recette' ? t('Recette') : o.type === 'depense' ? t('Dépense') : t('Retrait banque → caisse'));
+            sub.textContent = [o.type === 'retrait' ? t('Retrait') : t(o.cat || ''), o.type === 'retrait' ? '' : (o.compte === 'banque' ? t('Banque') : t('Caisse')), o.piece ? t('Pièce n°') + ' ' + o.piece : ''].filter(Boolean).join(' · ');
+            amt.textContent = sign(o) + money(o.montant) + ' DH';
+          };
+          maj();
+          var box = h('details.op.op-' + o.type, { open: o.id === opOpen ? 'open' : null, oninput: maj, onchange: maj }, [
+            h('summary.op-sum', [h('span.op-day', [dJ, dM]), h('span.op-ico', ICON[o.type] || '•'), h('span.op-txt', [lib, sub]), amt, h('span.op-chev', '⌄')]),
+            h('div.op-body', [
+              h('div.form-grid', [
+                h('label', [t('Date'), EPS.ui.bound(o, 'date', { type: 'date' })]),
+                h('label', [t('Montant (DH)'), EPS.ui.bound(o, 'montant', { type: 'number', attrs: { step: '0.01', min: '0' } })]),
+                cpt ? h('label', [t('Compte'), cpt]) : null,
+                catSel ? h('label', [t('Rubrique'), catSel]) : null,
+                h('label', [t('Pièce n°'), EPS.ui.bound(o, 'piece', { attrs: { class: 'w-num' } })]),
+                h('label', [t('Chèque n°'), EPS.ui.bound(o, 'cheque')]),
+                o.type !== 'recette' ? h('label', [t('Bénéficiaire'), EPS.ui.bound(o, 'beneficiaire')]) : null
+              ]),
+              h('label.full', [t('Libellé'), EPS.ui.bound(o, 'libelle')]),
+              h('div.op-foot', [attach(o),
+                h('button.btn.small.ghost.op-del', { onclick: function () { EPS.ui.confirm(t('Supprimer cette opération ?'), function () { T.ops = T.ops.filter(function (x) { return x !== o; }); EPS.store.save(); refresh(); }, true); } }, '🗑 ' + t('Supprimer'))])
+            ])
+          ]);
+          box.addEventListener('toggle', function () { if (box.open) opOpen = o.id; else if (opOpen === o.id) opOpen = null; });
+          return box;
+        }))
+      ]);
+      mo.addEventListener('toggle', function () { moisOpen[g.k] = mo.open; });
+      return mo;
+    }));
+  }
   function tresorView(root) {
     var T = S().ass.tresor;
     var secs = tresorSections(), sit = secs[0].rows[0];
@@ -8453,31 +8538,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
         h('label.inline', [t('Afficher') + ' ', h('select', { onchange: function (e) { trFilter = e.target.value; refresh(); } },
           [['tout', t('Tout')], ['recette', t('Recettes')], ['depense', t('Dépenses')], ['retrait', t('Retraits')]].map(function (o) { return h('option', { value: o[0], selected: trFilter === o[0] ? 'selected' : null }, o[1]); }))])
       ]),
-      h('div.seances', ops.map(function (o) {
-        var cats = o.type === 'recette' ? RECETTES : DEPENSES;
-        var catSel = o.type === 'retrait' ? null : h('select', { onchange: function (e) { o.cat = e.target.value; EPS.store.save(); } }, cats.map(function (c) { return h('option', { value: c, selected: o.cat === c ? 'selected' : null }, t(c)); }));
-        var cpt = o.type === 'retrait' ? null : h('select', { onchange: function (e) { o.compte = e.target.value; EPS.store.save(); refresh(); } }, [['caisse', t('Caisse')], ['banque', t('Banque')]].map(function (x) { return h('option', { value: x[0], selected: o.compte === x[0] ? 'selected' : null }, x[1]); }));
-        var lib = h('span.op-lib');
-        var sum = h('summary.op-sum', [h('span.op-date', o.date ? EPS.cal.fmt(o.date) : '—'), h('span.badge', o.type === 'recette' ? t('Recette') : o.type === 'depense' ? t('Dépense') : t('Retrait')), h('strong', money(o.montant) + ' DH'), lib]);
-        var majSum = function () { sum.firstChild.textContent = o.date ? EPS.cal.fmt(o.date) : '—'; sum.childNodes[2].textContent = money(o.montant) + ' DH'; lib.textContent = o.libelle || ''; };
-        majSum();
-        var box = h('details.seance.op.op-' + o.type, { open: o.id === opOpen ? 'open' : null, oninput: majSum, onchange: majSum }, [sum,
-          h('div.seance-head', [h('span'), h('button.icon-btn.danger', { title: t('Supprimer'), onclick: function () { EPS.ui.confirm(t('Supprimer cette opération ?'), function () { T.ops = T.ops.filter(function (x) { return x !== o; }); EPS.store.save(); refresh(); }, true); } }, '✕')]),
-          h('div.form-grid', [
-            h('label', [t('Date'), EPS.ui.bound(o, 'date', { type: 'date' })]),
-            h('label', [t('Montant (DH)'), EPS.ui.bound(o, 'montant', { type: 'number', attrs: { step: '0.01', min: '0' } })]),
-            cpt ? h('label', [t('Compte'), cpt]) : null,
-            catSel ? h('label', [t('Rubrique'), catSel]) : null,
-            h('label', [t('Pièce n°'), EPS.ui.bound(o, 'piece', { attrs: { class: 'w-num' } })]),
-            h('label', [t('Chèque n°'), EPS.ui.bound(o, 'cheque')]),
-            o.type !== 'recette' ? h('label', [t('Bénéficiaire'), EPS.ui.bound(o, 'beneficiaire')]) : null
-          ]),
-          h('label.full', [t('Libellé'), EPS.ui.bound(o, 'libelle')]),
-          attach(o)
-        ]);
-        box.addEventListener('toggle', function () { if (box.open) opOpen = o.id; else if (opOpen === o.id) opOpen = null; });
-        return box;
-      })),
+      opsList(ops, T, RECETTES, DEPENSES, refresh),
       !ops.length ? h('p.empty', t('Aucune opération.')) : null
     ]));
     root.appendChild(EPS.ui.card(t('Bilan financier général'), [
