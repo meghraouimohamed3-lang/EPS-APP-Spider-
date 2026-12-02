@@ -3627,8 +3627,15 @@ main, .content { max-width: 100vw; }
      les classes et l'AS ; une séance déjà réalisée/saisie autrement est remplacée par « non réalisée ». */
   var EVENTS = [
     { id: 'cc1-2026-12', du: '2026-12-02', au: '2026-12-04', motif: 'Contrôles continus', ass: true },
-    { id: 'cross-prov-2026-12', du: '2026-12-16', au: '2026-12-16', motif: 'Championnat provincial de cross-country (Ouezzane)', ass: true,
-      champ: { nom: 'Championnat provincial de cross-country', aps: 'Cross-country', categorie: '', date: '2026-12-16', lieu: 'Ouezzane', resultat: '' } }
+    { id: 'cross-prov-2026-12', du: '2026-12-16', au: '2026-12-16', motif: 'Championnat provincial de cross-country (Ouezzane)', ass: false,
+      champ: { nom: 'Championnat provincial de cross-country', aps: 'Cross-country', categorie: '', date: '2026-12-16', lieu: 'Ouezzane', resultat: '' } },
+    // Ce jour-là, la séance de l'AS est la participation des élèves qualifiés (séance réalisée) ;
+    // dépenses prévues ajoutées sans montant (l'enseignant les complète)
+    { id: 'cross-prov-2026-12-as', du: '2026-12-16', au: '2026-12-16',
+      assSeance: { activite: 'Cross-country', presents: '21', contenu: 'Participation au championnat provincial de cross-country — Ouezzane (élèves qualifiés)', observations: 'Déplacement à Ouezzane avec les élèves qualifiés' },
+      ops: [['Transport', 'Transport des élèves — championnat provincial de cross-country (Ouezzane)'],
+        ['Restauration', 'Petit-déjeuner et déjeuner des élèves — championnat provincial de cross-country (Ouezzane)'],
+        ['Boissons', 'Boissons — championnat provincial de cross-country (Ouezzane)']] }
   ];
   function applyEvents() {
     var st = state.settings, done = st.events || (st.events = []), n = 0;
@@ -3637,7 +3644,18 @@ main, .content { max-width: 100vw; }
       if (done.indexOf(ev.id) !== -1) return;
       var y = Number(String(st.annee.debut || '').slice(0, 4)), d = String(ev.du);
       if (!(st.annee.debut <= d && d <= st.annee.fin) || !y) return; // seulement dans la saison concernée
-      var r = marquerNonRealisees(null, ev.du, ev.au, ev.motif, ev.ass);
+      var r = ev.motif ? marquerNonRealisees(null, ev.du, ev.au, ev.motif, ev.ass) : { n: 0, nAss: 0 };
+      if (ev.assSeance) { // séance de l'AS réalisée (compétition)
+        var oc = EPS.cal.occurrences('ASS', ev.du, ev.du).filter(function (o) { return !o.holiday; });
+        var ex = state.ass.seances.find(function (x) { return x.date === ev.du; });
+        if (!ex) { ex = { id: uid('ass'), date: ev.du, start: oc[0] ? oc[0].start : '', end: oc[0] ? oc[0].end : '' }; state.ass.seances.push(ex); }
+        Object.assign(ex, ev.assSeance); ex.statut = 'faite'; delete ex.motif; delete ex.meteo; n++;
+      }
+      (ev.ops || []).forEach(function (o) {
+        var T = state.ass.tresor; if (T.ops.some(function (x) { return x.libelle === o[1] && x.date === ev.du; })) return;
+        var pc = T.ops.reduce(function (m, x) { return Math.max(m, Number(x.piece) || 0); }, 0) + 1;
+        T.ops.push({ id: uid('op'), type: 'depense', date: ev.du, compte: 'banque', cat: o[0], libelle: o[1], montant: '', cheque: '', beneficiaire: '', piece: String(pc) }); n++;
+      });
       if (ev.champ && !state.ass.champs.some(function (x) { return x.date === ev.champ.date && x.nom === ev.champ.nom; })) {
         state.ass.champs.push(Object.assign({ id: uid('chp') }, ev.champ)); n++;
       } // compétition à laquelle l'établissement participe (Championnats de l'AS)
