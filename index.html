@@ -9801,26 +9801,73 @@ EPS.LICENCE_TPL='UEsDBAoAAAAAAEpPeV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAASk9
 
   /* ---------- Saisie vocale du numéro ---------- */
   var AN = function (s) { return s.replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
-  var NW = [['صفر', 0], ['واحد', 1], ['واحده', 1], ['وحده', 1], ['احد', 1], ['اثنان', 2], ['اثنين', 2], ['اثنتان', 2], ['اثنا', 2], ['اثني', 2], ['جوج', 2], ['زوج', 2], ['ثلاثه', 3], ['ثلاث', 3], ['تلاته', 3], ['تلاث', 3], ['اربعه', 4], ['اربع', 4], ['ربعه', 4], ['خمسه', 5], ['خمس', 5], ['سته', 6], ['ست', 6], ['سبعه', 7], ['سبع', 7], ['ثمانيه', 8], ['ثماني', 8], ['ثمان', 8], ['تمنيه', 8], ['ثمنيه', 8], ['تسعه', 9], ['تسع', 9], ['عشره', 10], ['عشر', 10], ['عشرا', 10],
-    ['حداش', 11], ['طناش', 12], ['تلطاش', 13], ['ربعطاش', 14], ['خمسطاش', 15], ['سطاش', 16], ['سبعطاش', 17], ['تمنطاش', 18], ['تسعطاش', 19], ['عشرون', 20], ['عشرين', 20], ['ثلاثون', 30], ['ثلاثين', 30], ['تلاتين', 30], ['اربعون', 40], ['اربعين', 40], ['ربعين', 40], ['خمسون', 50], ['خمسين', 50], ['ستون', 60], ['ستين', 60], ['سبعون', 70], ['سبعين', 70], ['ثمانون', 80], ['ثمانين', 80], ['تمانين', 80], ['تسعون', 90], ['تسعين', 90],
-    ['ميتين', 200], ['مئتان', 200], ['مئتين', 200], ['مائتان', 200], ['مائتين', 200], ['ميه', 100], ['مئه', 100], ['مائه', 100], ['ميا', 100], ['مايه', 100], ['الفين', 2000], ['الف', 1000], ['الاف', 1000],
-    ['zero', 0], ['zéro', 0], ['un', 1], ['une', 1], ['deux', 2], ['trois', 3], ['quatre', 4], ['cinq', 5], ['six', 6], ['sept', 7], ['huit', 8], ['neuf', 9], ['dix', 10], ['onze', 11], ['douze', 12], ['treize', 13], ['quatorze', 14], ['quinze', 15], ['seize', 16], ['vingt', 20], ['vingts', 20], ['trente', 30], ['quarante', 40], ['cinquante', 50], ['soixante', 60], ['cent', 100], ['cents', 100], ['mille', 1000]];
-  var MAP = {}; NW.forEach(function (x) { MAP[AN(x[0])] = x[1]; });
+  /* Nombres dictés (clavier) : arabe classique, darija marocaine et français.
+     La dictée écrit la darija de plusieurs façons (تمنطاش / ثمنطاش / تمنتاش, تسعود / تسعة, مية / مئة…) :
+     on normalise les lettres (ث→ت, ط→ت, ة→ه…) puis on lit unités, « -طاش » (11-19), dizaines, centaines,
+     même collés (« تسعوستين », « تلتمية »). Ex. « مية وتسعود وستين » = 169. */
+  var DN = function (s) {
+    return AN(String(s || '')).replace(/[ءؤئ]/g, function (c) { return c === 'ؤ' ? 'و' : c === 'ئ' ? 'ي' : ''; })
+      .replace(/ث/g, 'ت').replace(/ط/g, 'ت').replace(/ظ/g, 'ض').replace(/ذ/g, 'د');
+  };
+  var UNITS = [[0, 'صفر zero zéro'], [1, 'واحد واحده وحده احد وحد un une'], [2, 'جوج زوج اتنين اتنان اتنتين اتنتان تنين جوجه deux'],
+    [3, 'تلاته تلات تلت تلاتا trois'], [4, 'ربعه اربعه ربع اربع ربعا quatre'], [5, 'خمسه خمس خمسا cinq'], [6, 'سته ست ستا six'],
+    [7, 'سبعه سبع سبعا sept'], [8, 'تمنيه تمانيه تمانيا تمنيا تماني تمان تمن huit'], [9, 'تسعود تسعوض تسعه تسع تسعا neuf'],
+    [10, 'عشره عشر عشرا dix'], [11, 'onze'], [12, 'douze'], [13, 'treize'], [14, 'quatorze'], [15, 'quinze'], [16, 'seize']];
+  var TENS = [[20, 'عشرين عشرون vingt vingts'], [30, 'تلاتين تلاتون تلتين trente'], [40, 'ربعين اربعين اربعون quarante'], [50, 'خمسين خمسون cinquante'],
+    [60, 'ستين ستون soixante'], [70, 'سبعين سبعون'], [80, 'تمانين تمنين تمانون'], [90, 'تسعين تسعون']];
+  var HUND = 'ميه مايه مئه مائه ميا مايا ميات مئات مايات cent cents';
+  var THOU = 'الف الاف الفين mille';
+  var W = {};
+  UNITS.forEach(function (x) { x[1].split(' ').forEach(function (w) { W[DN(w)] = x[0]; }); });
+  TENS.forEach(function (x) { x[1].split(' ').forEach(function (w) { W[DN(w)] = x[0]; }); });
+  HUND.split(' ').forEach(function (w) { W[DN(w)] = 100; });
+  ['ميتين', 'مياتين', 'متين', 'مئتين', 'مئتان', 'مائتين', 'مائتان', 'ميتان'].forEach(function (w) { W[DN(w)] = 200; });
+  THOU.split(' ').forEach(function (w) { W[DN(w)] = 1000; });
+  W[DN('الفين')] = 2000;
+  // 11-19 en darija : حداش، طناش، تلطاش، ربعطاش، خمسطاش، سطاش، سبعطاش، تمنطاش، تسعطاش (et variantes …تاشر، …طعش)
+  var TEEN = [[11, ['حدا', 'احدا', 'حد', 'احد', 'حدي']], [12, ['تنا', 'اتنا', 'تني', 'اتني', 'تن', 'اتن']], [13, ['تلت', 'تلات', 'تلا', 'تل']], [14, ['ربع', 'اربع', 'ربا']],
+    [15, ['خمس', 'خمست', 'خمسا']], [16, ['ست', 'سد', 'سا', 'س']], [17, ['سبع', 'سبعت', 'سبا']], [18, ['تمن', 'تمنت', 'تمان', 'تمانت', 'تما']], [19, ['تسع', 'تسعت', 'تسا']]];
+  function teen(w) {
+    var m = /^(.*?)(تاشر|تاش|تعشر|تعش|اشر|اش)$/.exec(w); if (!m) return null;
+    var pre = m[1];
+    for (var i = 0; i < TEEN.length; i++) if (TEEN[i][1].indexOf(pre) !== -1) return TEEN[i][0];
+    return null;
+  }
+  // Valeur d'un mot (avec « و » collé, « ال », mots collés : تسعوستين، تلتمية، خمسمية)
+  function wordVal(w, depth) {
+    if (!w) return null;
+    if (Object.prototype.hasOwnProperty.call(W, w)) return [W[w]];
+    var tv = teen(w); if (tv != null) return [tv];
+    if (/^\d+$/.test(w)) return [Number(w)];
+    if (depth > 2) return null;
+    if (w.charAt(0) === 'و' && w.length > 2) { var r0 = wordVal(w.slice(1), depth + 1); if (r0) return r0; }
+    if (w.slice(0, 2) === 'ال' && w.length > 3) { var r1 = wordVal(w.slice(2), depth + 1); if (r1) return r1; }
+    var mh = /^(.+?)(ميه|مايه|مئه|مائه|ميا|ميات)$/.exec(w); // تلتمية، خمسمية…
+    if (mh) { var u = wordVal(mh[1], depth + 1); if (u && u.length === 1 && u[0] < 10) return [u[0] * 100]; }
+    for (var i = 1; i < w.length - 1; i++) if (w.charAt(i) === 'و') { // تسعوستين = تسعود + ستين
+      var A = wordVal(w.slice(0, i), depth + 1) || wordVal(w.slice(0, i + 1), depth + 1), B = wordVal(w.slice(i + 1), depth + 1);
+      if (A && B) return A.concat(B);
+    }
+    return null;
+  }
   function parseNums(txt) {
     var s = String(txt || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); });
-    var dg = s.match(/\d+/g); if (dg) return dg.map(Number);
-    s = AN(s.toLowerCase()).replace(/[-,.،!?]/g, ' ');
-    var has = function (w) { return Object.prototype.hasOwnProperty.call(MAP, w); };
-    var tk = s.split(/\s+/).filter(Boolean).map(function (w) { return has(w) ? w : w.charAt(0) === 'و' && has(w.slice(1)) ? w.slice(1) : w.slice(0, 2) === 'ال' && has(w.slice(2)) ? w.slice(2) : w; });
+    s = DN(s.toLowerCase()).replace(/(\d)\s+(?=\d)/g, '$1 ').replace(/[-,.،!?؟:;«»"']/g, ' ').replace(/(\d)([^\d\s])/g, '$1 $2').replace(/([^\d\s])(\d)/g, '$1 $2');
+    var tk = s.split(/\s+/).filter(Boolean);
+    // que des chiffres : un ou plusieurs dossards (« 601 602 »)
+    if (tk.length && tk.every(function (w) { return /^\d+$/.test(w); })) return tk.map(Number);
     var tot = 0, cur = 0, any = false, prev = null;
     tk.forEach(function (w) {
-      var v = has(w) ? MAP[w] : null, m = /^(\S+?)(مئه|مائه|ميه)$/.exec(w);
-      if (v == null && m && has(m[1])) { cur += MAP[m[1]] * 100; any = true; prev = w; return; }
-      if (v == null) { prev = w; return; }
-      any = true;
-      if (v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else if (v === 100) cur = (cur % 100 || 1) * 100 + (cur - cur % 100);
-      else if (v === 20 && prev === 'quatre') cur = cur - 4 + 80; else cur += v;
-      prev = w;
+      var vs = wordVal(w, 0);
+      if (!vs) { prev = w; return; }
+      vs.forEach(function (v) {
+        any = true;
+        if (v === 1000 || v === 2000) { tot += (cur || 1) * v; cur = 0; }
+        else if (v === 100) cur = (cur % 100 || 1) * 100 + (cur - cur % 100);
+        else if (v === 20 && prev === 'quatre') cur = cur - 4 + 80;
+        else cur += v;
+        prev = w;
+      });
     });
     return any ? [tot + cur] : [];
   }
