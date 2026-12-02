@@ -2771,7 +2771,11 @@ main, .content { max-width: 100vw; }
  "Touchez la case, puis le 🎤 du clavier, et dites le numéro du dossard.": "اضغط على الخانة، ثم على 🎤 في لوحة المفاتيح، وقل رقم الصدرية.",
  "Dites le numéro…": "قل الرقم…",
  "Fermer le micro du clavier": "إغلاق ميكروفون لوحة المفاتيح",
- "Micro du clavier": "ميكروفون لوحة المفاتيح"
+ "Micro du clavier": "ميكروفون لوحة المفاتيح",
+ "Contrôles continus (passation et surveillance)": "تمرير فروض المراقبة المستمرة والحراسة",
+ "et les séances de l’association sportive": "وحصص الجمعية الرياضية",
+ "Toutes mes classes": "كل أقسامي",
+ "{n} séance(s) marquée(s) non réalisée(s)": "{n} حصة سُجّلت غير منجزة"
 };
 })(window.EPS = window.EPS || {});
 
@@ -3200,6 +3204,35 @@ main, .content { max-width: 100vw; }
       .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
     return s.split(' ').map(function (w) { return w === 'م' ? 'محمد' : w; }).sort().join(' ');
   }
+  /* Séances non réalisées (une date ou une période, une classe ou toutes, avec ou sans l'AS) :
+     chaque séance de l'emploi du temps devient « non réalisée » avec sa cause, à sa place dans le cycle. */
+  function marquerNonRealisees(classIds, du, au, motif, avecAss) {
+    var n = 0, nAss = 0, mt = motif === 'MT';
+    var cls = classIds ? state.classes.filter(function (c) { return classIds.indexOf(c.id) !== -1; }) : state.classes;
+    cls.forEach(function (c) {
+      EPS.cal.occurrences(c.id, du, au).forEach(function (o) {
+        if (o.holiday) return;
+        var cy = state.cycles.find(function (x) { return x.classId === c.id && x.du && x.au && o.date >= x.du && o.date <= x.au; });
+        var ex = state.seances.find(function (x) { return x.classId === c.id && x.date === o.date && (x.start || '') === o.start; });
+        if (!ex) { ex = { id: uid('sea'), classId: c.id, date: o.date, start: o.start, end: o.end, aps: cy ? cy.aps : '', cycleNum: cy ? cy.num : '', seanceNum: '', contenu: '', observations: '', gen: true }; state.seances.push(ex); }
+        ex.statut = 'non'; ex.motif = motif; if (mt) ex.meteo = true; else delete ex.meteo; n++;
+      });
+    });
+    if (avecAss) EPS.cal.occurrences('ASS', du, au).forEach(function (o) {
+      if (o.holiday) return;
+      var ex = state.ass.seances.find(function (x) { return x.date === o.date && (x.start || '') === o.start; });
+      if (!ex) { ex = { id: uid('ass'), date: o.date, start: o.start, end: o.end, activite: state.ass.info.aps || '', presents: '', contenu: '', observations: '' }; state.ass.seances.push(ex); }
+      var lb = EPS.reports && EPS.reports.MOTIFS && EPS.reports.MOTIFS[motif] ? EPS.reports.MOTIFS[motif] : motif;
+      ex.statut = 'non'; ex.motif = motif; if (mt) ex.meteo = true;
+      if (!ex.contenu) ex.contenu = mt ? 'Arrêt des cours en raison des intempéries (mauvais temps)' : lb;
+      if (!ex.observations) ex.observations = motif + ' — séance non réalisée';
+      nAss++;
+    });
+    if (autoSeances) autoSeances();
+    save();
+    return { n: n, nAss: nAss };
+  }
+
   function applySeed() {
     var seed = window.EPS_SEED; if (!seed) return 0;
     var classes = Array.isArray(seed) ? seed : (seed.classes || []);
@@ -3411,6 +3444,7 @@ main, .content { max-width: 100vw; }
     // deviennent « non réalisées », cause MT, numérotées à leur place dans le cycle
     (seed.intemperies || []).forEach(function (it) {
       if (done.indexOf('mt:' + it.id) !== -1) return;
+      if (it.ass && (it.motif || 'MT') !== 'MT') { it.dates.forEach(function (d) { marquerNonRealisees(null, d, d, it.motif, true); }); done.push('mt:' + it.id); n++; return; }
       state.classes.forEach(function (c) {
         it.dates.forEach(function (d) {
           EPS.cal.occurrences(c.id, d, d).forEach(function (o) {
@@ -3607,7 +3641,7 @@ main, .content { max-width: 100vw; }
   }
 
   EPS.store = {
-    autoSeances: autoSeances,
+    autoSeances: autoSeances, marquerNonRealisees: marquerNonRealisees,
     applySeed: applySeed,
     KEY: KEY, uid: uid, load: load, save: save, replace: replace,
     get state() { return state; },
@@ -5145,7 +5179,7 @@ main, .content { max-width: 100vw; }
 
   var MOTIFS = {
     C: 'Compétition', MT: 'Mauvais temps', R: 'Réunion', G: 'Grève', IP: 'Intervention pédagogique',
-    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', AU: 'Autre'
+    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', CC: 'Contrôles continus (passation et surveillance)', AU: 'Autre'
   };
   function motifLabel(k) { return MOTIFS[k] ? t(MOTIFS[k]) : (k || ''); }
 
@@ -6912,27 +6946,25 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
         return h('tr', [h('td', cy ? (cy.aps || '') + ' · C' + cy.num : (q.aps || '')), h('td.c', q.seanceNum ? 'S' + q.seanceNum : ''), h('td', EPS.cal.fmt(q.date)), h('td', [q.start, q.end].filter(Boolean).join(' – ')), h('td', { dir: 'auto' }, lab(q.motif)),
           h('td.c', [h('button.icon-btn', { title: t('Séance réalisée'), onclick: function () { q.statut = 'faite'; q.motif = ''; delete q.meteo; EPS.store.save(); refresh(); } }, '↺')])]);
       }))])) : h('p.empty', t('Aucune date manquante pour cette classe.'));
-    var f = { date: EPS.cal.today(), motif: 'MC', autre: '' };
+    var f = { date: EPS.cal.today(), au: '', motif: 'MC', autre: '', tous: false, ass: true };
     var dIn = h('input', { type: 'date', value: f.date, 'aria-label': t('Date'), onchange: function (e) { f.date = e.target.value; } });
+    var auIn = h('input', { type: 'date', 'aria-label': t('au'), onchange: function (e) { f.au = e.target.value; } });
     var other = h('input', { placeholder: t('Cause (texte libre)'), dir: 'auto', style: { display: 'none' }, oninput: function (e) { f.autre = e.target.value; } });
     var mSel = h('select', { 'aria-label': t('Cause'), onchange: function (e) { f.motif = e.target.value; other.style.display = f.motif === 'AU' ? '' : 'none'; } },
       Object.keys(motifs).map(function (k) { return h('option', { value: k, selected: k === f.motif ? 'selected' : null }, lab(k)); }));
+    var assBox = h('label.chk', { style: { display: 'none' } }, [h('input', { type: 'checkbox', checked: 'checked', onchange: function (e) { f.ass = e.target.checked; } }), ' ' + t('et les séances de l’association sportive')]);
+    var tousBox = h('label.chk', [h('input', { type: 'checkbox', onchange: function (e) { f.tous = e.target.checked; assBox.style.display = f.tous ? '' : 'none'; } }), ' ' + t('Toutes mes classes')]);
     var add = function () {
-      var occ = EPS.cal.occurrences(cid, f.date, f.date).filter(function (o) { return !o.holiday; });
-      if (!occ.length) return EPS.ui.toast(t('Pas de séance de cette classe à cette date (emploi du temps).'), 4000);
       var motif = f.motif === 'AU' && f.autre.trim() ? f.autre.trim() : f.motif;
-      occ.forEach(function (o) {
-        var cy = cycles.find(function (x) { return x.du && x.au && o.date >= x.du && o.date <= x.au; });
-        var ex = S().seances.find(function (q) { return q.classId === cid && q.date === o.date && (q.start || '') === o.start; });
-        if (!ex) { ex = { id: EPS.store.uid('sea'), classId: cid, date: o.date, start: o.start, end: o.end, aps: cy ? cy.aps : '', cycleNum: cy ? cy.num : '', seanceNum: '', contenu: '', observations: '', gen: true }; S().seances.push(ex); }
-        ex.statut = 'non'; ex.motif = motif; if (motif === 'MT') ex.meteo = true;
-      });
-      EPS.store.autoSeances(); EPS.store.save(); refresh();
+      var r = EPS.store.marquerNonRealisees(f.tous ? null : [cid], f.date, f.au && f.au > f.date ? f.au : f.date, motif, f.tous && f.ass);
+      if (!r.n && !r.nAss) return EPS.ui.toast(t('Pas de séance de cette classe à cette date (emploi du temps).'), 4000);
+      EPS.ui.toast(t('{n} séance(s) marquée(s) non réalisée(s)', { n: r.n + r.nAss }), 3500);
+      refresh();
     };
     return EPS.ui.card('📅 ' + t('Dates manquantes et la cause') + ' — ' + c.name, [
       body,
-      h('div.row.wrap', [h('label.inline', [t('Date') + ' ', dIn]), h('label.inline', [t('Cause') + ' ', mSel]), other,
-        h('button.btn.primary', { onclick: add }, '+ ' + t('Ajouter une date manquante'))]),
+      h('div.row.wrap', [h('label.inline', [t('Date') + ' ', dIn]), h('label.inline', [t('au') + ' ', auIn]), h('label.inline', [t('Cause') + ' ', mSel]), other]),
+      h('div.row.wrap', [tousBox, assBox, h('button.btn.primary', { onclick: add }, '+ ' + t('Ajouter une date manquante'))]),
       h('p.muted', t('Les séances passées sont comptées réalisées ; indiquez ici les dates où la séance n’a pas eu lieu. Elles figurent aussi dans le cahier imprimé.'))
     ]);
   }
