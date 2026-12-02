@@ -2775,7 +2775,8 @@ main, .content { max-width: 100vw; }
  "Contrôles continus (passation et surveillance)": "تمرير فروض المراقبة المستمرة والحراسة",
  "et les séances de l’association sportive": "وحصص الجمعية الرياضية",
  "Toutes mes classes": "كل أقسامي",
- "{n} séance(s) marquée(s) non réalisée(s)": "{n} حصة سُجّلت غير منجزة"
+ "{n} séance(s) marquée(s) non réalisée(s)": "{n} حصة سُجّلت غير منجزة",
+ "Contrôles continus": "فروض المراقبة المستمرة"
 };
 })(window.EPS = window.EPS || {});
 
@@ -2928,6 +2929,8 @@ main, .content { max-width: 100vw; }
     Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (s.settings[k] === undefined) s.settings[k] = d.settings[k]; });
     Object.keys(d.settings.annee).forEach(function (k) { if (!s.settings.annee[k]) s.settings.annee[k] = d.settings.annee[k]; });
+    // ancienne cause « CC » : écrite en toutes lettres
+    (s.seances || []).concat((s.ass && s.ass.seances) || []).forEach(function (q) { if (q.motif === 'CC') q.motif = 'Contrôles continus'; if (q.observations === 'CC — séance non réalisée') q.observations = 'Contrôles continus — séance non réalisée'; });
     // N° d'ordre toujours en texte (un nombre ne s'affichait pas dans certaines colonnes)
     (s.classes || []).forEach(function (c) { (c.students || []).forEach(function (st) { if (typeof st.num === 'number') st.num = String(st.num); }); });
     Object.keys(d.bareme).forEach(function (k) { if (s.bareme[k] === undefined) s.bareme[k] = d.bareme[k]; });
@@ -5179,7 +5182,7 @@ main, .content { max-width: 100vw; }
 
   var MOTIFS = {
     C: 'Compétition', MT: 'Mauvais temps', R: 'Réunion', G: 'Grève', IP: 'Intervention pédagogique',
-    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', CC: 'Contrôles continus (passation et surveillance)', AU: 'Autre'
+    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', 'Contrôles continus': 'Contrôles continus (passation et surveillance)', AU: 'Autre'
   };
   function motifLabel(k) { return MOTIFS[k] ? t(MOTIFS[k]) : (k || ''); }
 
@@ -5763,6 +5766,8 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
   var S = function () { return EPS.store.state; };
   var e = function (v) { return EPS.io.esc(v == null ? '' : String(v)); };
   var fmt = function (d) { return d ? EPS.cal.fmt(d) : ''; };
+  // Séances non réalisées qui gardent leur ligne dans la page du cycle, avec la mention écrite à la place du contenu
+  var LIGNE = { MT: 'Arrêt des cours en raison des intempéries (mauvais temps)', 'Contrôles continus': 'Contrôles continus' };
   var CAUSES = [['C', 'Compétition'], ['MT', 'Mauvais Temps'], ['R', 'Réunion'], ['G', 'Grève'], ['IP', 'Intervention Pédagogique']];
   var TESTS_COLOR = '#0f766e', DEFAULT_COLOR = '#1f5fa6';
   var reTests = /test|aptitude|روائز|qualit[eé]s? physique/i;
@@ -5806,7 +5811,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
           var m = Number(s.seanceNum), mn = m >= 1 && m <= 12 ? m : Math.min(12, k + 1);
           missed.push({ n: mn, s: s });
           // Intempéries : la séance programmée garde aussi sa ligne dans la page du cycle, avec la mention d'arrêt des cours
-          if (s.motif === 'MT' && !rows[mn - 1]) rows[mn - 1] = s;
+          if (LIGNE[s.motif] && !rows[mn - 1]) rows[mn - 1] = s;
           return;
         }
         var n = Number(s.seanceNum), j = n >= 1 && n <= 12 && !rows[n - 1] ? n - 1 : free(pos);
@@ -5835,9 +5840,8 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     return pages;
   }
   // Contenu d'une ligne : vide si la séance n'a pas été réalisée
-  var MT_TXT = 'Arrêt des cours en raison des intempéries (mauvais temps)';
   function lineOf(p, s, i) {
-    if (s && s.statut !== 'faite' && s.motif === 'MT') return [fmt(s.date), heure(s), MT_TXT, ''];
+    if (s && s.statut !== 'faite' && LIGNE[s.motif]) return [fmt(s.date), heure(s), LIGNE[s.motif], ''];
     if (!s || s.statut !== 'faite') return ['', '', '', ''];
     // Objectif saisi dans la séance, sinon celui du projet de cycle (numéro = rang parmi les séances réalisées)
     var rank = p.rows.slice(0, i + 1).filter(function (x) { return x && x.statut === 'faite'; }).length;
