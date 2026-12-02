@@ -3013,6 +3013,7 @@ main, .content { max-width: 100vw; }
   function replace(newState) {
     state = normalize(newState);
     save(true);
+    try { applyEvents(); } catch (e) { console.warn(e); } // sauvegarde restaurée : journées sans cours ajoutées
   }
 
   /* ---------- Accès pratiques ---------- */
@@ -3618,6 +3619,26 @@ main, .content { max-width: 100vw; }
     return n;
   }
 
+  /* Journées sans cours communiquées par l'enseignant (aucune donnée d'élève : dates et cause seulement).
+     Appliquées une fois sur chaque appareil (aussi l'application installée, sans graine), pour toutes
+     les classes et l'AS ; une séance déjà réalisée/saisie autrement est remplacée par « non réalisée ». */
+  var EVENTS = [
+    { id: 'cc1-2026-12', du: '2026-12-02', au: '2026-12-04', motif: 'Contrôles continus', ass: true }
+  ];
+  function applyEvents() {
+    var st = state.settings, done = st.events || (st.events = []), n = 0;
+    if (!state.classes.length) return 0;
+    EVENTS.forEach(function (ev) {
+      if (done.indexOf(ev.id) !== -1) return;
+      var y = Number(String(st.annee.debut || '').slice(0, 4)), d = String(ev.du);
+      if (!(st.annee.debut <= d && d <= st.annee.fin) || !y) return; // seulement dans la saison concernée
+      var r = marquerNonRealisees(null, ev.du, ev.au, ev.motif, ev.ass);
+      done.push(ev.id); n += r.n + r.nAss;
+    });
+    if (n) save();
+    return n;
+  }
+
   /* Séances programmées (emploi du temps) dont la date est passée : réalisées automatiquement,
      sauf si l'enseignant les a déjà renseignées (non réalisées, cause…). À partir de settings.autoFrom. */
   function autoSeances() {
@@ -3644,7 +3665,7 @@ main, .content { max-width: 100vw; }
   }
 
   EPS.store = {
-    autoSeances: autoSeances, marquerNonRealisees: marquerNonRealisees,
+    autoSeances: autoSeances, marquerNonRealisees: marquerNonRealisees, applyEvents: applyEvents,
     applySeed: applySeed,
     KEY: KEY, uid: uid, load: load, save: save, replace: replace,
     get state() { return state; },
@@ -5182,7 +5203,7 @@ main, .content { max-width: 100vw; }
 
   var MOTIFS = {
     C: 'Compétition', MT: 'Mauvais temps', R: 'Réunion', G: 'Grève', IP: 'Intervention pédagogique',
-    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', 'Contrôles continus': 'Contrôles continus (passation et surveillance)', AU: 'Autre'
+    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', 'Contrôles continus': 'Contrôles continus', AU: 'Autre'
   };
   function motifLabel(k) { return MOTIFS[k] ? t(MOTIFS[k]) : (k || ''); }
 
@@ -6943,7 +6964,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
     var cyOfS = function (q) { return cycles.find(function (cy) { return q.cycleNum !== '' && q.cycleNum != null ? String(q.cycleNum) === String(cy.num) : (cy.du && q.date >= cy.du && q.date <= cy.au); }); };
     var miss = S().seances.filter(function (q) { return q.classId === cid && q.statut && q.statut !== 'faite' && q.statut !== 'prevue'; })
       .sort(function (a, b) { return a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || ''); });
-    var lab = function (k) { return k ? k + (motifs[k] ? ' — ' + t(motifs[k]) : '') : '—'; };
+    var lab = function (k) { return k ? k + (motifs[k] && t(motifs[k]) !== k ? ' — ' + t(motifs[k]) : '') : '—'; };
     var body = miss.length ? h('div.table-wrap', h('table.data', [h('thead', h('tr', [t('Discipline'), t('Séance'), t('Date'), t('Heure'), t('Cause'), ''].map(function (x) { return h('th', x); }))),
       h('tbody', miss.map(function (q) {
         var cy = cyOfS(q);
@@ -14085,6 +14106,7 @@ EPS.views.araignee = function (root, params) {
   function start() {
     EPS.store.load();
     var seeded = EPS.store.applySeed();
+    try { EPS.store.applyEvents(); } catch (e) { console.warn(e); } // journées sans cours (contrôles continus…)
     try { EPS.store.autoSeances(); } catch (e) { console.warn(e); } // séances passées : réalisées par défaut
     EPS.i18n.setLang(EPS.store.state.settings.lang);
     applyTheme();
