@@ -2776,7 +2776,10 @@ main, .content { max-width: 100vw; }
  "et les séances de l’association sportive": "وحصص الجمعية الرياضية",
  "Toutes mes classes": "كل أقسامي",
  "{n} séance(s) marquée(s) non réalisée(s)": "{n} حصة سُجّلت غير منجزة",
- "Contrôles continus": "فروض المراقبة المستمرة"
+ "Contrôles continus": "فروض المراقبة المستمرة",
+ "Championnat provincial de cross-country (Ouezzane)": "البطولة الإقليمية للعدو الريفي (وزان)",
+ "Championnat provincial de cross-country": "البطولة الإقليمية للعدو الريفي",
+ "Ouezzane": "وزان"
 };
 })(window.EPS = window.EPS || {});
 
@@ -3623,7 +3626,9 @@ main, .content { max-width: 100vw; }
      Appliquées une fois sur chaque appareil (aussi l'application installée, sans graine), pour toutes
      les classes et l'AS ; une séance déjà réalisée/saisie autrement est remplacée par « non réalisée ». */
   var EVENTS = [
-    { id: 'cc1-2026-12', du: '2026-12-02', au: '2026-12-04', motif: 'Contrôles continus', ass: true }
+    { id: 'cc1-2026-12', du: '2026-12-02', au: '2026-12-04', motif: 'Contrôles continus', ass: true },
+    { id: 'cross-prov-2026-12', du: '2026-12-16', au: '2026-12-16', motif: 'Championnat provincial de cross-country (Ouezzane)', ass: true,
+      champ: { nom: 'Championnat provincial de cross-country', aps: 'Cross-country', categorie: '', date: '2026-12-16', lieu: 'Ouezzane', resultat: '' } }
   ];
   function applyEvents() {
     var st = state.settings, done = st.events || (st.events = []), n = 0;
@@ -3633,6 +3638,9 @@ main, .content { max-width: 100vw; }
       var y = Number(String(st.annee.debut || '').slice(0, 4)), d = String(ev.du);
       if (!(st.annee.debut <= d && d <= st.annee.fin) || !y) return; // seulement dans la saison concernée
       var r = marquerNonRealisees(null, ev.du, ev.au, ev.motif, ev.ass);
+      if (ev.champ && !state.ass.champs.some(function (x) { return x.date === ev.champ.date && x.nom === ev.champ.nom; })) {
+        state.ass.champs.push(Object.assign({ id: uid('chp') }, ev.champ)); n++;
+      } // compétition à laquelle l'établissement participe (Championnats de l'AS)
       done.push(ev.id); n += r.n + r.nAss;
     });
     if (n) save();
@@ -5203,7 +5211,7 @@ main, .content { max-width: 100vw; }
 
   var MOTIFS = {
     C: 'Compétition', MT: 'Mauvais temps', R: 'Réunion', G: 'Grève', IP: 'Intervention pédagogique',
-    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', 'Contrôles continus': 'Contrôles continus', AU: 'Autre'
+    MC: 'Malade (certifié)', F: 'Formation', E: 'Examens', 'Contrôles continus': 'Contrôles continus', 'Championnat provincial de cross-country (Ouezzane)': 'Championnat provincial de cross-country (Ouezzane)', AU: 'Autre'
   };
   function motifLabel(k) { return MOTIFS[k] ? t(MOTIFS[k]) : (k || ''); }
 
@@ -5788,7 +5796,7 @@ EPS.CT_COVER="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCw
   var e = function (v) { return EPS.io.esc(v == null ? '' : String(v)); };
   var fmt = function (d) { return d ? EPS.cal.fmt(d) : ''; };
   // Séances non réalisées qui gardent leur ligne dans la page du cycle, avec la mention écrite à la place du contenu
-  var LIGNE = { MT: 'Arrêt des cours en raison des intempéries (mauvais temps)', 'Contrôles continus': 'Contrôles continus' };
+  var LIGNE = { MT: 'Arrêt des cours en raison des intempéries (mauvais temps)', 'Contrôles continus': 'Contrôles continus', 'Championnat provincial de cross-country (Ouezzane)': 'Championnat provincial de cross-country (Ouezzane)' };
   var CAUSES = [['C', 'Compétition'], ['MT', 'Mauvais Temps'], ['R', 'Réunion'], ['G', 'Grève'], ['IP', 'Intervention Pédagogique']];
   var TESTS_COLOR = '#0f766e', DEFAULT_COLOR = '#1f5fa6';
   var reTests = /test|aptitude|روائز|qualit[eé]s? physique/i;
